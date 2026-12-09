@@ -6,8 +6,9 @@ let btnYesImg;
 let currentLoop = 0;
 let talkTargetScales = [0.65, 0.8, 0.8];
 
-let talkDelay = 1000;
-let btnDelay = 2500;
+let bgFadeDuration = 1200;
+let talkDelay = 1500;
+let btnDelay = 5000;
 let startTime;
 
 let talkEntryScale = 0;
@@ -20,7 +21,7 @@ let noOffset = 0;
 
 let yesList = [];
 let yesCount = 30;
-let yesW, yesH; // 存成全域變數，方便 mousePressed 判斷點擊範圍
+let yesW, yesH;
 
 function preload() {
   for (let i = 1; i <= 3; i++) {
@@ -65,8 +66,11 @@ function draw() {
   let elapsed = millis() - startTime;
 
   // 背景
+  let bgAlpha = map(elapsed, 0, bgFadeDuration, 0, 255, true);
   imageMode(CORNER);
+  tint(255, bgAlpha);
   image(bgImgs[currentLoop], 0, 0, width, height);
+  noTint();
 
   // 對話框
   if (elapsed >= talkDelay) {
@@ -81,8 +85,10 @@ function draw() {
     image(currentTalk, width / 2, height * 0.3, talkW, talkH);
   }
 
-  // 按鈕
+  // 按鈕（0.3 秒快速漸入）
   if (elapsed >= btnDelay) {
+    let btnAlpha = map(elapsed, btnDelay, btnDelay + 300, 0, 255, true);
+    tint(255, btnAlpha);
     imageMode(CENTER);
 
     yesW = width * 0.12;
@@ -162,6 +168,7 @@ function draw() {
     }
 
     image(btnNoImg, noX, noY, noW, noH);
+    noTint();
   }
 }
 
@@ -169,7 +176,6 @@ function mousePressed() {
   let elapsed = millis() - startTime;
   if (elapsed < btnDelay) return;
 
-  // 1. 優先判斷最上層的 NO 按鈕
   if (
     mouseX > noX - noW / 2 &&
     mouseX < noX + noW / 2 &&
@@ -183,10 +189,9 @@ function mousePressed() {
     } else {
       window.location.href = '../stage3/';
     }
-    return; // 點到 NO 就結束，不再觸發下方的 YES
+    return;
   }
 
-  // 2. 沒點到 NO 時，檢查是否點到任何一個 YES 按鈕
   for (let yBtn of yesList) {
     if (
       mouseX > yBtn.x - yesW / 2 &&
