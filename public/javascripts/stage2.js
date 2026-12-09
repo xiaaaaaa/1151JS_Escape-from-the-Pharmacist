@@ -1,41 +1,56 @@
-let bgLoop1;
-let talkLoop1;
+let bgImgs = [];
+let talkImgs = [];
 let btnNoImg;
 let btnYesImg;
 
-// 時間設定（毫秒）
+let currentLoop = 0;
+let talkTargetScales = [0.65, 0.8, 0.8];
+
 let talkDelay = 1000;
 let btnDelay = 2500;
 let startTime;
 
-let talkEntryScale = 0; // 對話框進場縮放值（從 0 開始）
+let talkEntryScale = 0;
 
 let noX, noY;
+let noW, noH;
 let noSpeed = 1.5;
 let noAngle = 0.8;
 let noOffset = 0;
 
 let yesList = [];
 let yesCount = 30;
+let yesW, yesH; // 存成全域變數，方便 mousePressed 判斷點擊範圍
 
 function preload() {
-  bgLoop1 = loadImage('../../images/Stage2/Stage2-background-Loop1.png');
-  talkLoop1 = loadImage('../../images/Stage2/Stage2-talk-Loop1.svg');
+  for (let i = 1; i <= 3; i++) {
+    bgImgs.push(loadImage(`../../images/Stage2/Stage2-background-Loop${i}.png`));
+    talkImgs.push(loadImage(`../../images/Stage2/Stage2-talk-Loop${i}.svg`));
+  }
   btnNoImg = loadImage('../../images/Stage2/Stage2-no.png');
   btnYesImg = loadImage('../../images/Stage2/Stage2-yes.png');
 }
 
 function setup() {
-  createCanvas(windowWidth, windowHeight);
+  createCanvas(1200, 780);
   startTime = millis();
 
   noX = width * 0.5;
   noY = height * 0.7;
 
+  let minStartDist = 90;
   for (let i = 0; i < yesCount; i++) {
+    let rx, ry;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      rx = random(100, width - 100);
+      ry = random(100, height - 100);
+      let tooClose = yesList.some(b => dist(rx, ry, b.x, b.y) < minStartDist);
+      if (!tooClose) break;
+    }
+
     yesList.push({
-      x: random(width * 0.1, width * 0.9),
-      y: random(height * 0.1, height * 0.9),
+      x: rx,
+      y: ry,
       angle: random(TWO_PI),
       speed: random(0.8, 2.2),
       turnRange: random(0.02, 0.06),
@@ -49,59 +64,78 @@ function draw() {
   background(0);
   let elapsed = millis() - startTime;
 
-  // 1. 背景
+  // 背景
   imageMode(CORNER);
-  image(bgLoop1, 0, 0, width, height);
+  image(bgImgs[currentLoop], 0, 0, width, height);
 
-  // 2. 對話框
+  // 對話框
   if (elapsed >= talkDelay) {
-    talkEntryScale = lerp(talkEntryScale, 0.8, 0.08);
+    talkEntryScale = lerp(talkEntryScale, talkTargetScales[currentLoop], 0.08);
     let pulse = sin(frameCount * 0.05) * 0.05 * talkEntryScale;
     let totalScale = talkEntryScale + pulse;
 
     imageMode(CENTER);
+    let currentTalk = talkImgs[currentLoop];
     let talkW = width * 0.5 * totalScale;
-    let talkH = talkW * (talkLoop1.height / talkLoop1.width);
-    image(talkLoop1, width / 2, height * 0.3, talkW, talkH);
+    let talkH = talkW * (currentTalk.height / currentTalk.width);
+    image(currentTalk, width / 2, height * 0.3, talkW, talkH);
   }
 
-  // 3. YES 與 NO 按鈕
+  // 按鈕
   if (elapsed >= btnDelay) {
     imageMode(CENTER);
 
-    let yesW = width * 0.12;
-    let yesH = yesW * (btnYesImg.height / btnYesImg.width);
+    yesW = width * 0.12;
+    yesH = yesW * (btnYesImg.height / btnYesImg.width);
+    let padX = 60;
+    let padY = 75;
+    let repelDist = 95;
 
-    for (let yBtn of yesList) {
+    for (let i = 0; i < yesList.length; i++) {
+      let yBtn = yesList[i];
       yBtn.offset += yBtn.noiseStep;
       yBtn.angle += map(noise(yBtn.offset), 0, 1, -yBtn.turnRange, yBtn.turnRange);
 
       let vx = cos(yBtn.angle) * yBtn.speed;
       let vy = sin(yBtn.angle) * yBtn.speed;
+
+      for (let j = 0; j < yesList.length; j++) {
+        if (i === j) continue;
+        let other = yesList[j];
+        let d = dist(yBtn.x, yBtn.y, other.x, other.y);
+        if (d > 0 && d < repelDist) {
+          let push = (repelDist - d) / repelDist * 0.6;
+          vx += ((yBtn.x - other.x) / d) * push;
+          vy += ((yBtn.y - other.y) / d) * push;
+        }
+      }
+
       yBtn.x += vx;
       yBtn.y += vy;
 
-      if (yBtn.x < yesW / 2) {
-        yBtn.x = yesW / 2;
+      if (yBtn.x < padX) {
+        yBtn.x = padX;
         yBtn.angle = atan2(vy, -vx);
-      } else if (yBtn.x > width - yesW / 2) {
-        yBtn.x = width - yesW / 2;
+      } else if (yBtn.x > width - padX) {
+        yBtn.x = width - padX;
         yBtn.angle = atan2(vy, -vx);
       }
 
-      if (yBtn.y < yesH / 2) {
-        yBtn.y = yesH / 2;
+      if (yBtn.y < padY) {
+        yBtn.y = padY;
         yBtn.angle = atan2(-vy, vx);
-      } else if (yBtn.y > height - yesH / 2) {
-        yBtn.y = height - yesH / 2;
+      } else if (yBtn.y > height - padY) {
+        yBtn.y = height - padY;
         yBtn.angle = atan2(-vy, vx);
       }
 
       image(btnYesImg, yBtn.x, yBtn.y, yesW, yesH);
     }
 
-    let noW = width * 0.07;
-    let noH = noW * (btnNoImg.height / btnNoImg.width);
+    noW = width * 0.07;
+    noH = noW * (btnNoImg.height / btnNoImg.width);
+    let noPadX = 35;
+    let noPadY = 75;
 
     noOffset += 0.008;
     noAngle += map(noise(noOffset), 0, 1, -0.04, 0.04);
@@ -111,19 +145,19 @@ function draw() {
     noX += vx;
     noY += vy;
 
-    if (noX < noW / 2) {
-      noX = noW / 2;
+    if (noX < noPadX) {
+      noX = noPadX;
       noAngle = atan2(vy, -vx);
-    } else if (noX > width - noW / 2) {
-      noX = width - noW / 2;
+    } else if (noX > width - noPadX) {
+      noX = width - noPadX;
       noAngle = atan2(vy, -vx);
     }
 
-    if (noY < noH / 2) {
-      noY = noH / 2;
+    if (noY < noPadY) {
+      noY = noPadY;
       noAngle = atan2(-vy, vx);
-    } else if (noY > height - noH / 2) {
-      noY = height - noH / 2;
+    } else if (noY > height - noPadY) {
+      noY = height - noPadY;
       noAngle = atan2(-vy, vx);
     }
 
@@ -131,6 +165,37 @@ function draw() {
   }
 }
 
-function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
+function mousePressed() {
+  let elapsed = millis() - startTime;
+  if (elapsed < btnDelay) return;
+
+  // 1. 優先判斷最上層的 NO 按鈕
+  if (
+    mouseX > noX - noW / 2 &&
+    mouseX < noX + noW / 2 &&
+    mouseY > noY - noH / 2 &&
+    mouseY < noY + noH / 2
+  ) {
+    if (currentLoop < 2) {
+      currentLoop++;
+      startTime = millis();
+      talkEntryScale = 0;
+    } else {
+      window.location.href = '../stage3/';
+    }
+    return; // 點到 NO 就結束，不再觸發下方的 YES
+  }
+
+  // 2. 沒點到 NO 時，檢查是否點到任何一個 YES 按鈕
+  for (let yBtn of yesList) {
+    if (
+      mouseX > yBtn.x - yesW / 2 &&
+      mouseX < yBtn.x + yesW / 2 &&
+      mouseY > yBtn.y - yesH / 2 &&
+      mouseY < yBtn.y + yesH / 2
+    ) {
+      window.location.href = '../end-bad1/';
+      return;
+    }
+  }
 }
