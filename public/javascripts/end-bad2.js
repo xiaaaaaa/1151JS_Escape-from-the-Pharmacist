@@ -68,7 +68,7 @@ function draw() {
 function mousePressed() {
   // 確保按鈕已經浮現出來才能點擊
   if (isTypingFinished && millis() - finishTime > 400 && isMouseIn(btnRestart)) {
-    window.location.href = '../../index.html';
+    window.location.href = '../stage1/index.html';
   }
 }
 

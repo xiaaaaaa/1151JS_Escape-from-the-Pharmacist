@@ -89,7 +89,7 @@ function draw() {
 // ================= 滑鼠點擊互動 =================
 function mousePressed() {
   if (isDialogFinished && isMouseIn(btnRestart)) {
-    window.location.href = '../../index.html';
+    window.location.href = '../stage1/index.html';
   }
 }
 
