@@ -1,5 +1,11 @@
 // ================= 狀態與素材變數 =================
 let bgImg;
+let imgBtnGiveUp;
+let imgBtnWatch;
+let imgBtnWatchResult;
+let imgBtnPolice;
+let imgDialogBox;
+
 let isBottlePickedUp = false; // 是否已拿起水壺
 let isObserved = false;       // 是否已點擊「觀察一下水壺」
 let isAllDialogRead = false;  // 是否已讀完所有對話
@@ -11,16 +17,20 @@ let bottleDialogLines = [
 ];
 let currentLineIndex = 0;
 
-// 畫布上的按鈕座標與尺寸（1200 x 780 基準）
-let btnObserve = { x: 800, y: 170, w: 320, h: 55 };
-let btnPolice = { x: 800, y: 410, w: 320, h: 55 };
-let btnGiveUp = { x: 300, y: 675, w: 600, h: 58 };
-let dialogBox  = { x: 800, y: 245, w: 320, h: 145 };
+// 畫布上的按鈕座標與尺寸（1200 x 780 基準，可依圖片實際比例微調 w 和 h）
+let btnObserve = { x: 800, y: 123, w: 320, h: 155 };
+let dialogBox  = { x: 800, y: 220, w: 350, h: 200 };
+let btnPolice  = { x: 800, y: 355, w: 320, h: 180 };
+let btnGiveUp  = { x: 350, y: 585, w: 510, h: 180 };
 
-// ================= 1. 圖片素材 =================
+// ================= 1. 預載圖片素材 =================
 function preload() {
-  // 請確認圖片檔名與路徑是否與你們 images 資料夾一致
-  bgImg = loadImage('../../images/Stage3/Stage3-bedroom.jpg');
+  bgImg             = loadImage('../../images/Stage3/Stage3-bedroom.jpg');
+  imgBtnGiveUp      = loadImage('../../images/Stage3/Stage3-Btn-toBadEnd2.png'); // 注意檔名是 toBabEnd2
+  imgBtnWatch       = loadImage('../../images/Stage3/Stage3-Btn-watch.png');
+  imgBtnWatchResult = loadImage('../../images/Stage3/Stage3-Btn-watchResult.png');
+  imgBtnPolice      = loadImage('../../images/Stage3/Stage3-Btn-police.png');
+  imgDialogBox      = loadImage('../../images/Stage1-1/Stage1-ansBox-M.png');
 }
 
 // ================= 2. 初始化畫布 (1200 * 780) =================
@@ -38,39 +48,24 @@ function draw() {
     image(bgImg, 0, 0, width, height);
   }
 
+  // 1. 繪製底部「頭好暈…算了，準備去上班吧」圖片按鈕（可點擊，滑鼠靠近會放大）
+  drawImageButton(btnGiveUp, imgBtnGiveUp, true);
 
-
-  // 繪製底部紅色按鈕
-  drawButton(
-    btnGiveUp,
-    '頭好暈，應該是太累了…算了，準備去上班吧',
-    color(185, 28, 28, 230),
-    color(220, 38, 38, 255),
-    color(252, 165, 165)
-  );
-
-  // 若已拿起水壺：顯示「觀察一下水壺」按鈕
+  // 2. 若已拿起水壺：繪製「觀察一下水壺」圖片按鈕
   if (isBottlePickedUp) {
-    let label = isObserved ? '已確認水質異常' : '觀察一下水壺';
-    let baseCol = isObserved ? color(75, 85, 99, 210) : color(43, 108, 176, 235);
-    let hoverCol = isObserved ? color(75, 85, 99, 210) : color(49, 130, 206, 255);
-    drawButton(btnObserve, label, baseCol, hoverCol, color(144, 205, 244), !isObserved);
+    // 點擊觀察前顯示 watch，點擊後切換成 watchResult（且不再放大表示已點過）
+    let currentWatchImg = isObserved ? imgBtnWatchResult : imgBtnWatch;
+    drawImageButton(btnObserve, currentWatchImg, !isObserved);
   }
 
-  // 若已點擊觀察：顯示白白濁濁的對話框
+  // 3. 若已點擊觀察：顯示白白濁濁的對話框
   if (isObserved) {
     drawCloudyDialog();
   }
 
-  // 若已讀完所有對話：顯示「保留水壺並立即報警」按鈕
+  // 4. 若已讀完所有對話：繪製「保留水壺並報警」圖片按鈕
   if (isAllDialogRead) {
-    drawButton(
-      btnPolice,
-      '保留水壺並立即報警',
-      color(47, 133, 90, 240),
-      color(56, 161, 105, 255),
-      color(154, 230, 180)
-    );
+    drawImageButton(btnPolice, imgBtnPolice, true);
   }
 
   // 滑鼠游標變化（移到可點擊元件上變成手指）
@@ -93,7 +88,7 @@ function onSensorPickupBottle() {
 
 // ================= 5. 滑鼠點擊互動 =================
 function mousePressed() {
-  // 1. 點擊底部紅色放棄按鈕 -> 壞結局 2
+  // 1. 點擊底部放棄按鈕 -> 壞結局 2
   if (isMouseIn(btnGiveUp)) {
     window.location.href = '../end-bad2/index.html';
     return;
@@ -117,61 +112,66 @@ function mousePressed() {
     return;
   }
 
-  // 4. 點擊「保留水壺並立即報警」 -> 好結局
+  // 4. 點擊「保留水壺並報警」 -> 好結局
   if (isAllDialogRead && isMouseIn(btnPolice)) {
     window.location.href = '../end-good/index.html';
     return;
   }
 }
 
-// ================= 6. 畫面元件繪製小工具 =================
-function drawButton(btn, label, baseColor, hoverColor, borderColor, isInteractive = true) {
+// ================= 6. 圖片按鈕繪製工具（含滑鼠靠近放大效果） =================
+function drawImageButton(btn, img, isInteractive = true) {
+  if (!img) return;
+
   push();
   let hovered = isInteractive && isMouseIn(btn);
-  fill(hovered ? hoverColor : baseColor);
-  stroke(borderColor);
-  strokeWeight(2);
-  rect(btn.x, btn.y, btn.w, btn.h, 12);
+  // 滑鼠移上去時放大 1.06 倍，移開恢復 1.0 倍
+  let scaleFactor = hovered ? 1.06 : 1.0;
 
-  noStroke();
-  fill(255);
-  textSize(18);
-  textStyle(BOLD);
-  textAlign(CENTER, CENTER);
-  text(label, btn.x + btn.w / 2, btn.y + btn.h / 2);
+  // 以按鈕中心點為基準進行縮放，才不會往右下角歪掉
+  let centerX = btn.x + btn.w / 2;
+  let centerY = btn.y + btn.h / 2;
+
+  translate(centerX, centerY);
+  scale(scaleFactor);
+  imageMode(CENTER);
+  image(img, 0, 0, btn.w, btn.h);
   pop();
 }
 
-//對話框
+// ================= 7. 對話框與文字換行工具 =================
+// 對話框（ Stage1-ansBox-M.png ）
 function drawCloudyDialog() {
   push();
-  fill(240, 244, 248, 225);
-  stroke(255, 255, 255, 240);
-  strokeWeight(3);
-  rect(dialogBox.x, dialogBox.y, dialogBox.w, dialogBox.h, 14);
+  // 繪製對話框圖片
+  if (imgDialogBox) {
+    image(imgDialogBox, dialogBox.x, dialogBox.y, dialogBox.w, dialogBox.h);
+  }
 
-  // 對話內文
+  // 對話內文（內縮一點邊距，避免壓到圖片外圍的筆刷毛邊）
   noStroke();
-  fill(45, 55, 72);
-  textSize(18);
+  fill(60, 48, 36); // 深咖啡色字體，跟圖片上按鈕的文字顏色一致
+  textSize(17);
+  textStyle(BOLD);
   textAlign(LEFT, TOP);
   drawChineseText(
     bottleDialogLines[currentLineIndex],
-    dialogBox.x + 18,
-    dialogBox.y + 18,
-    dialogBox.w - 36,
-    28 // 每行行高
+    dialogBox.x + 45,
+    dialogBox.y + 60,
+    dialogBox.w - 90,
+    26 // 每行行高
   );
 
   // 若還有下一句，右下角顯示「▼ 點擊繼續」
   if (!isAllDialogRead) {
-    fill(100, 116, 139);
-    textSize(15);
+    fill(130, 105, 80);
+    textSize(14);
     textAlign(RIGHT, BOTTOM);
-    text('▼ 點擊繼續', dialogBox.x + dialogBox.w - 16, dialogBox.y + dialogBox.h - 12);
+    text('▼ 點擊繼續', dialogBox.x + dialogBox.w - 45, dialogBox.y + dialogBox.h - 55);
   }
   pop();
 }
+
 // 中文自動換行工具函式
 function drawChineseText(str, x, y, maxWidth, lineHeight) {
   let line = '';
@@ -188,9 +188,8 @@ function drawChineseText(str, x, y, maxWidth, lineHeight) {
       line = testLine;
     }
   }
-  text(line, x, currentY); // 畫出最後一行
+  text(line, x, currentY);
 }
-
 
 function isMouseIn(box) {
   return mouseX >= box.x && mouseX <= box.x + box.w &&
