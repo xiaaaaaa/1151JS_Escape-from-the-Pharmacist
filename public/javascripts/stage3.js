@@ -140,10 +140,10 @@ function drawImageButton(btn, img, isInteractive = true) {
 }
 
 // ================= 7. 對話框與文字換行工具 =================
-// 對話框（改用 Stage1-ansBox-M.png 圖片）
+// 對話框（ Stage1-ansBox-M.png ）
 function drawCloudyDialog() {
   push();
-  // 繪製米黃色手繪對話框圖片
+  // 繪製對話框圖片
   if (imgDialogBox) {
     image(imgDialogBox, dialogBox.x, dialogBox.y, dialogBox.w, dialogBox.h);
   }
@@ -157,7 +157,7 @@ function drawCloudyDialog() {
   drawChineseText(
     bottleDialogLines[currentLineIndex],
     dialogBox.x + 45,
-    dialogBox.y + 55,
+    dialogBox.y + 60,
     dialogBox.w - 90,
     26 // 每行行高
   );
@@ -167,7 +167,7 @@ function drawCloudyDialog() {
     fill(130, 105, 80);
     textSize(14);
     textAlign(RIGHT, BOTTOM);
-    text('▼ 點擊繼續', dialogBox.x + dialogBox.w - 45, dialogBox.y + dialogBox.h - 50);
+    text('▼ 點擊繼續', dialogBox.x + dialogBox.w - 45, dialogBox.y + dialogBox.h - 55);
   }
   pop();
 }

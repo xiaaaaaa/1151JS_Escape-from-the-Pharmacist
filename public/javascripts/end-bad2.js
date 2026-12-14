@@ -1,4 +1,6 @@
 let bgImg;
+let btnRenewImg;
+
 let endingMessage = '因為沉默與缺乏證據，惡意並沒有\n停止，只是轉移到下一個人身上...';
 let typingSpeed = 130; // 每個字出現的間隔毫秒數（數字越小打字越快）
 
@@ -7,12 +9,13 @@ let lastTypeTime = 0;
 let isTypingFinished = false;
 let finishTime = 0;
 
-// 重新開始按鈕座標與尺寸（1200 x 780 基準）
-let btnRestart = { x: 505, y: 363, w: 200, h: 65 };
+// 重新開始按鈕座標與尺寸（1200 x 780 基準，可依圖片比例微調 w 和 h）
+let btnRestart = { x: 475, y: 350, w: 250, h: 100 };
 
 
 function preload() {
-  bgImg = loadImage('../../images/End/End-badEnding2.jpg');
+  bgImg       = loadImage('../../images/End/End-badEnding2.jpg');
+  btnRenewImg = loadImage('../../images/End/End-Btn-reNew.png'); // 載入按鈕圖片
 }
 
 
@@ -26,7 +29,7 @@ function setup() {
 function draw() {
   background(20);
 
-  // 繪製壞結局 1 背景圖
+  // 繪製壞結局 2 背景圖
   if (bgImg) {
     image(bgImg, 0, 0, width, height);
   }
@@ -48,7 +51,7 @@ function draw() {
   // 繪製左下角打字機文字
   drawTypewriterText();
 
-  // 打完字並停頓 0.4 秒 (400ms) 後，讓右下角按鈕慢慢浮現
+  // 打完字並停頓 0.4 秒 (400ms) 後，讓按鈕慢慢浮現
   let btnAlpha = 0;
   if (isTypingFinished) {
     let elapsedAfterFinish = millis() - finishTime;
@@ -58,7 +61,7 @@ function draw() {
       drawRestartButton(btnAlpha);
     }
   }
-
+  
 
   let canClick = btnAlpha > 50 && isMouseIn(btnRestart);
   cursor(canClick ? HAND : ARROW);
@@ -102,28 +105,26 @@ function drawTypewriterText() {
 }
 
 function drawRestartButton(alpha) {
+  if (!btnRenewImg) return;
+
   push();
   // 搭配一點點由下往上浮起的微動畫（從 +10px 回到原位）
   let offsetY = map(alpha, 0, 255, 10, 0);
   let btnY = btnRestart.y + offsetY;
 
+  // 判斷滑鼠是否移入按鈕範圍（浮現差不多完成後才啟用放大互動）
   let hovered = alpha > 200 && isMouseIn({ x: btnRestart.x, y: btnY, w: btnRestart.w, h: btnRestart.h });
+  let scaleFactor = hovered ? 1.06 : 1.0;
 
-  if (hovered) {
-    fill(220, 38, 38, alpha);
-  } else {
-    fill(185, 28, 28, alpha * 0.88);
-  }
-  stroke(255, 255, 255, alpha * 0.75);
-  strokeWeight(2);
-  rect(btnRestart.x, btnY, btnRestart.w, btnRestart.h, 10);
+  // 以按鈕正中心點為基準進行縮放
+  let centerX = btnRestart.x + btnRestart.w / 2;
+  let centerY = btnY + btnRestart.h / 2;
 
-  noStroke();
-  fill(255, 255, 255, alpha);
-  textSize(22);
-  textStyle(BOLD);
-  textAlign(CENTER, CENTER);
-  text('重新開始', btnRestart.x + btnRestart.w / 2, btnY + btnRestart.h / 2);
+  translate(centerX, centerY);
+  scale(scaleFactor);
+  tint(255, alpha); // 控制圖片透明度，實現慢慢浮現效果
+  imageMode(CENTER);
+  image(btnRenewImg, 0, 0, btnRestart.w, btnRestart.h);
   pop();
 }
 
