@@ -2,6 +2,8 @@
 // 1. 全域變數與參數設定
 // ==========================================
 let bgImgs = [], talkImgs = [];
+let voiceSounds = []; 
+let breathingSound;
 let btnNoImg, btnYesImg;
 
 let currentLoop = 0;
@@ -11,6 +13,8 @@ let speedMultipliers = [1.0, 1.2, 1.6];
 
 let bgFadeDuration = 1200, talkDelay = 1500, btnDelay = 5000;
 let startTime, talkEntryScale = 0, talkX, talkY;
+let hasPlayedVoice = false; 
+let hasPlayedBreathing = false; 
 
 
 let noBtn = { x: 0, y: 0, angle: 0.8, offset: 0, noiseStep: 0.008, turnRange: 0.04, appearOffset: 0 }; // turnRange：路徑轉向幅度、appearOffset：按鈕延遲出現的時間差
@@ -29,7 +33,10 @@ function preload() {
   for (let i = 1; i <= 3; i++) {
     bgImgs.push(loadImage(`../../images/Stage2/Stage2-background-Loop${i}.png`));
     talkImgs.push(loadImage(`../../images/Stage2/Stage2-talk-Loop${i}.svg`));
+    voiceSounds.push(new Audio(`../../sounds/Stage2/stage2-voice-${i}.mp3`)); 
   }
+  breathingSound = new Audio('../../sounds/Stage2/stage2-heavy breathing.mp3'); 
+  breathingSound.loop = true; // [新增語音] 超過12秒自動循環播放
   btnNoImg = loadImage('../../images/Stage2/Stage2-no.png');
   btnYesImg = loadImage('../../images/Stage2/Stage2-yes.png');
 }
@@ -169,11 +176,23 @@ function draw() {
   imageMode(CORNER);
   drawSpriteWithFade(bgImgs[currentLoop], 0, 0, width, height, elapsed, bgFadeDuration);
 
+  // 對話框出現時，播放變態藥師語音一次
+  if (elapsed >= talkDelay && !hasPlayedVoice) {
+    voiceSounds[currentLoop].play().catch(() => {});
+    hasPlayedVoice = true;
+  }
+
   // 第1、2輪：對話框先畫，所以會在按鈕下層；第3輪：滿5秒後改交給 drawLoop3Buttons 畫在 YES 上層
   if (elapsed >= talkDelay && (currentLoop < 2 || elapsed < btnDelay)) {
     drawTalkBox();
   }
   if (elapsed < btnDelay) return; // 未滿 5 秒前不畫按鈕
+
+  // 第3輪滿版 YES 開始出現時，循環播放喘氣音效
+  if (currentLoop === 2 && !hasPlayedBreathing) {
+    breathingSound.play().catch(() => {});
+    hasPlayedBreathing = true;
+  }
 
   let btnElapsed = elapsed - btnDelay; // 按鈕出現後經過的毫秒數
   imageMode(CENTER);
@@ -273,13 +292,19 @@ function mousePressed() {
   // 優先判定是否點中 NO（第3輪必須在可見狀態下才能點）
   let canClickNo = (currentLoop === 2) ? isNoVisibleLoop3 : (btnElapsed >= noBtn.appearOffset);
   if (canClickNo && abs(mouseX - noBtn.x) < noW / 2 && abs(mouseY - noBtn.y) < noH / 2) {
+    voiceSounds[currentLoop].pause(); 
+    voiceSounds[currentLoop].currentTime = 0;
+
     if (currentLoop < 2) {
       currentLoop++;
       startTime = millis();
       talkEntryScale = 0;
+      hasPlayedVoice = false; 
       setRandomTalkPos();
       setupButtonsForLoop();
     } else {
+      breathingSound.pause(); 
+      breathingSound.currentTime = 0;
       window.location.href = '../stage3/'; // 第3輪也拒絕成功 → 前往 Stage 3
     }
     return;
@@ -288,6 +313,8 @@ function mousePressed() {
   // 判定是否誤觸任何一顆已出現的 YES
   for (let yBtn of yesList) {
     if (btnElapsed >= yBtn.appearOffset && abs(mouseX - yBtn.x) < yesW / 2 && abs(mouseY - yBtn.y) < yesH / 2) {
+      voiceSounds[currentLoop].pause(); 
+      breathingSound.pause(); 
       window.location.href = '../end-bad1/'; // 點中 YES → 進入壞結局 1
       return;
     }
