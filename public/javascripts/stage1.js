@@ -1,4 +1,3 @@
-
 let bgImg;
 let foregroundImg;
 let customerImgs = [];
@@ -71,6 +70,10 @@ let customers = [
 
 let currentCustomer = 0;
 
+let hp = 100;
+let maxHP = 100;
+let damagePerWrongAnswer = 10;
+
 let answerCards = [];
 let draggingCard = null;
 
@@ -88,7 +91,7 @@ let gameFinished = false;
 
 // 填空槽位置
 let boxX = 740;
-let boxY = 590;
+let boxY = 570;
 let boxW = 240;
 let boxH = 65;
 
@@ -253,8 +256,8 @@ function draw() {
     textSize(22);
     textAlign(CENTER, CENTER);
 
-    text(customer.before, 520, 590);
-    text(customer.after, 960, 590);
+    text(customer.before, 520, boxY);
+    text(customer.after, 960, boxY);
 
     // ---------- 答案填空槽 ----------
 
@@ -305,6 +308,7 @@ function draw() {
     // ---------- 答題進度 ----------
 
     drawProgress();
+    drawHP();
 
     // ---------- 自動切換下一題 ----------
 
@@ -376,14 +380,17 @@ function drawAnswerCards() {
 
         textSize(20);
 
-        if (questionLocked) {
-            fill(40, 100, 55);
+        if (
+        selectedAnswer ===
+        customers[currentCustomer].correct
+        ) {
+        fill(40, 100, 55);
         } else {
-            fill(160, 45, 35);
+        fill(160, 45, 35);
         }
 
         text(answerFeedback, 200, 700);
-    }
+        }
 
     pop();
 }
@@ -400,7 +407,7 @@ function drawProgress() {
     noStroke();
 
     fill(250, 235, 205, 220);
-    rect(25, 25, 210, 75, 12);
+    rect(25, 75, 210, 75, 12);
 
     fill(65, 45, 30);
     textSize(20);
@@ -411,12 +418,12 @@ function drawProgress() {
         (currentCustomer + 1) +
         " / " +
         customers.length,
-        45, 48
+        45, 98
     );
 
     // 進度條底色
     fill(190, 165, 130);
-    rect(45, 72, 170, 10, 5);
+    rect(45, 122, 170, 10, 5);
 
     let completed = currentCustomer;
 
@@ -429,7 +436,7 @@ function drawProgress() {
 
     // 進度條填色
     fill(100, 135, 85);
-    rect(45, 72, progressW, 10, 5);
+    rect(45, 122, progressW, 10, 5);
 
     pop();
 }
@@ -484,9 +491,10 @@ function mouseDragged() {
 // 11. 滑鼠放開與答案判定
 // ========================================
 
+
 function mouseReleased() {
 
-    if (!draggingCard || questionLocked) return;
+    if (!draggingCard || questionLocked || gameFinished) return;
 
     let customer = customers[currentCustomer];
 
@@ -498,32 +506,40 @@ function mouseReleased() {
 
         selectedAnswer = draggingCard.text;
 
-        // 答對
-        if (selectedAnswer === customer.correct) {
+        // 字卡吸附至填空槽
+        draggingCard.x = boxX;
+        draggingCard.y = boxY;
 
-            draggingCard.x = boxX;
-            draggingCard.y = boxY;
+        // 判斷答案是否正確
+        if (selectedAnswer === customer.correct) {
 
             answerFeedback = "回答正確！";
 
-            questionLocked = true;
-
-            correctTime = millis();
-
         } else {
 
-            // 答錯，字卡回到原位
-            answerFeedback = "回答錯誤，請再試一次！";
+            // 答錯扣除 10 HP
+            hp = max(0, hp - damagePerWrongAnswer);
 
-            draggingCard.x = draggingCard.homeX;
-            draggingCard.y = draggingCard.homeY;
+            answerFeedback = "回答錯誤！HP -10";
+        }
 
-            selectedAnswer = "";
+        // 無論答對或答錯，都鎖定題目
+        questionLocked = true;
+
+        // 開始計算切換時間
+        correctTime = millis();
+
+        // HP 歸零，進入壞結局
+        if (hp <= 0) {
+
+            gameFinished = true;
+
+            window.location.href = "../end-bad1/";
         }
 
     } else {
 
-        // 未放入填空槽，回到原位
+        // 沒有放進填空槽，不扣血
         draggingCard.x = draggingCard.homeX;
         draggingCard.y = draggingCard.homeY;
     }
@@ -582,4 +598,30 @@ function drawFinishScreen() {
 
     textSize(20);
     text("即將進入下一階段……", width / 2, height / 2 + 60);
+}
+
+function drawHP() {
+
+    push();
+
+    rectMode(CORNER);
+    noStroke();
+
+    // HP 背景
+    fill(250, 235, 205, 230);
+    rect(25, 165, 210, 55, 12);
+
+    // HP 文字顏色
+    if (hp <= 30) {
+        fill(190, 40, 40);
+    } else {
+        fill(65, 45, 30);
+    }
+
+    textSize(24);
+    textAlign(LEFT, CENTER);
+
+    text("HP: " + hp + " / " + maxHP, 45, 192);
+
+    pop();
 }
