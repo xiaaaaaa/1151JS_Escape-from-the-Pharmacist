@@ -44,7 +44,7 @@ let summaryBox = { x: 275, y: 210, w: 650, h: 360 };
 let btnRestart = { x: 500, y: 490, w: 200, h: 52 };
 
 function preload() {
-  bgImg = loadImage('../../images/good_ending.jpg');
+  bgImg = loadImage('../../images/End/End-goodEnding.jpg');
 }
 
 function setup() {

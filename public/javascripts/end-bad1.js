@@ -12,7 +12,7 @@ let btnRestart = { x: 505, y: 363, w: 200, h: 65 };
 
 
 function preload() {
-  bgImg = loadImage('../../images/bad_ending_1.jpg');
+  bgImg = loadImage('../../images/End/End-badEnding1.jpg');
 }
 
 

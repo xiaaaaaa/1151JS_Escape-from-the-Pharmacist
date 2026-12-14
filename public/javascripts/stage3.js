@@ -20,7 +20,7 @@ let dialogBox  = { x: 800, y: 245, w: 320, h: 145 };
 // ================= 1. 圖片素材 =================
 function preload() {
   // 請確認圖片檔名與路徑是否與你們 images 資料夾一致
-  bgImg = loadImage('../../images/stage3_bedroom.jpg');
+  bgImg = loadImage('../../images/Stage3/Stage3-bedroom.jpg');
 }
 
 // ================= 2. 初始化畫布 (1200 * 780) =================
