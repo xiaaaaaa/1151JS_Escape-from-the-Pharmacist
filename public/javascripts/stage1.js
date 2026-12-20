@@ -52,9 +52,9 @@ const customers = [
         img: "Stage1-p4.png",
         question: "藥物不良反應通報是否能直接證明因果關係？",
         segments: ["通報提供", "，仍須進行", "。"],
-        answers: ["安全性訊號", "因果評估"],
+        answers: ["安全訊號", "因果評估"],
         options: [
-            "安全性訊號", "因果評估",
+            "安全訊號", "因果評估",
             "確定診斷", "療效保證", "處方審核"
         ]
     },
@@ -105,7 +105,7 @@ const reference = [
     [
         "藥",
         "藥物安全監測",
-        "藥物不良反應通報可提供安全性訊號，但仍須進行因果評估。"
+        "藥物不良反應通報可提供安全訊號，但仍須進行因果評估。"
     ],
     [
         "護",
@@ -143,9 +143,9 @@ let lastFrame = 0;
 
 const iconRect = {
     x: 100,
-    y: 545,
-    w: 95,
-    h: 104
+    y: 520,
+    w: 150,
+    h: 164
 };
 
 // ==============================
@@ -243,14 +243,14 @@ function nextQuestion() {
         filled: false,
 
         x: q.answers.length === 1
-            ? 740
+            ? 865
             : 560 + i * 330,
 
-        y: 570,
+        y: 460,
 
         w: q.answers.length === 1
             ? 220
-            : 175,
+            : 120,
 
         h: 54
     }));
@@ -260,37 +260,49 @@ function nextQuestion() {
 
     if (longAnswer) {
 
-        slots[0].x = 725;
+        slots[0].x = 850;
+        slots[0].y = 465;
         slots[0].w = 285;
     }
 
     const opts = shuffle(q.options.slice());
 
-    const w = longAnswer
-        ? 285
-        : Math.min(
-            200,
-            Math.floor(900 / opts.length) - 12
-        );
+    const w = longAnswer ? 285 : 165; // ← 短卡片固定寬度 165，跟圖三比例最像
+    const h = 65;
+
+    // 兩排交錯座標
+    const layoutPositions = longAnswer
+        ? [
+            // 【長選項 3 個】上 2 下 1 置中
+            { x: 560, y: 605 },
+            { x: 880, y: 605 },
+            { x: 720, y: 670 }
+        ]
+        : [
+            // 【短選項 5 個】上排 2 個、下排 3 個，稍微錯開像圖三
+            { x: 530, y: 600 }, // 上左
+            { x: 720, y: 600 }, // 上中
+            { x: 430, y: 665 }, // 下左
+            { x: 620, y: 665 }, // 下中
+            { x: 960, y: 665 }  // 最右邊稍微往上錯開
+        ];
 
     answerCards = opts.map((t, i) => {
 
-        let x = 725 +
-            (i - (opts.length - 1) / 2) *
-            (w + 12);
+        let pos = layoutPositions[i];
 
         return {
 
             text: t,
 
-            x: x,
-            y: 675,
+            x: pos.x,
+            y: pos.y,
 
-            homeX: x,
-            homeY: 675,
+            homeX: pos.x,
+            homeY: pos.y,
 
             w: w,
-            h: 65,
+            h: h,
 
             locked: false,
             shakeTime: 0
@@ -320,11 +332,11 @@ function draw() {
         if (phase === "enter") {
 
             customerX = Math.max(
-                600,
+                400,
                 customerX - dt * 1.25
             );
 
-            if (customerX === 600) {
+            if (customerX === 400) {
                 phase = "answer";
             }
 
@@ -378,7 +390,7 @@ function draw() {
     image(
         im,
         customerX,
-        height * 0.45,
+        height * 0.38,
         300,
         300 * im.height / im.width
     );
@@ -425,7 +437,7 @@ function draw() {
     textSize(16);
     textAlign(CENTER, CENTER);
 
-    text("查找表", 147, 660);
+    // text("查找表", 147, 660);
 
     if (tableOpen) {
 
@@ -445,13 +457,13 @@ function drawQuestion() {
 
     image(
         playerChatBoxImg,
-        285, 510,
-        885, 150
+        560, 400,
+        580, 175
     );
 
     image(
         customerChatBoxImg,
-        720, 100,
+        540, 140,
         450, 150
     );
 
@@ -485,30 +497,9 @@ for (let char of q.question) {
 
     text(
         questionLines.join("\n"),
-        960,
-        178
+        775,
+        220
     );
-
-    // 填空槽
-
-    imageMode(CENTER);
-
-    for (const s of slots) {
-
-        image(
-            ansBoxImg,
-            s.x, s.y,
-            s.w, s.h
-        );
-
-        if (!s.filled) {
-
-            fill(160, 130, 95);
-            textSize(18);
-
-            text("？", s.x, s.y);
-        }
-    }
 
         // 工讀生台詞（雙填空題先算位置，讓字與框間距一致）
 
@@ -517,7 +508,7 @@ for (let char of q.question) {
 
     if (slots.length === 2) {
 
-        const gap = 12; // 統一設定字與框的間距
+        const gap = 8; // 統一設定字與框的間距
 
         // 1. 先量出每一段文字的寬度
         let w0 = textWidth(q.segments[0]);
@@ -527,29 +518,33 @@ for (let char of q.question) {
         // 2. 計算整句話（3 段文字 + 2 個框 + 4 個間距）的總寬度
         let totalW = w0 + slots[0].w + w1 + slots[1].w + w2 + gap * 4;
 
-        // 3. 以對話框中心 (727.5) 算出起點 X，讓整句話水平置中
-        let curX = 727.5 - totalW / 2;
+        // 3. 以對話框中心算出起點 X，讓整句話水平置中
+        let curX = 850 - totalW / 2;
+        let textY = 470; // 越大越往下
 
         textAlign(LEFT, CENTER);
 
         // 第一段文字
-        text(q.segments[0], curX, 570);
+        text(q.segments[0], curX, textY);
         curX += w0 + gap;
 
         // 更新第一個框的 X 位置
         slots[0].x = curX + slots[0].w / 2;
+        slots[0].y = textY;
         curX += slots[0].w + gap;
 
         // 第二段文字
-        text(q.segments[1], curX, 570);
+        text(q.segments[1], curX, textY);
         curX += w1 + gap;
 
         // 更新第二個框的 X 位置
         slots[1].x = curX + slots[1].w / 2;
+        slots[1].y = textY;
         curX += slots[1].w + gap;
 
         // 第三段文字（句號）
-        text(q.segments[2], curX, 570);
+        text(q.segments[2], curX, textY);
+
 
         // 恢復預設對齊
         textAlign(CENTER, CENTER);
@@ -586,8 +581,8 @@ for (let char of q.question) {
         !q.segments.every(s => !s)
     ) {
 
-        text(q.segments[0], 460, 570);
-        text(q.segments[1], 1000, 570);
+        text(q.segments[0], 460, 460);
+        text(q.segments[1], 1000, 460);
     }
 
     // 答案字卡
