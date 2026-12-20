@@ -1,233 +1,388 @@
-let bgImg;
-let foregroundImg;
+const stage1BGM = new Audio("../../bgms/Stage1-bgm.mp3");
+
+stage1BGM.loop = true;
+stage1BGM.volume = 0.35;
+
+document.addEventListener("click", function () {
+    stage1BGM.play().catch(console.error);
+}, { once: true });
+
+let bgImg, foregroundImg;
+let playerChatBoxImg, customerChatBoxImg;
+let ansBoxImg, ansCardImg;
+let tableIcon, tableImg;
 let customerImgs = [];
 
-let playerChatBoxImg;
-let customerChatBoxImg;
-let ansBoxImg;
-let ansCardImg;
-
-// ========================================
+// ==============================
 // 1. 顧客題庫
-// ========================================
+// ==============================
 
-
-let customers = [
+const customers = [
     {
         img: "Stage1-p1.png",
-        question: "請問這裡有收檢體嗎？",
-        before: "不好意思，本店",
-        after: "檢體收件服務。",
-        options: ["有提供", "沒有提供", "免費提供"],
-        correct: "沒有提供"
+        question: "藥效學與藥物動力學分別研究什麼？",
+        segments: ["前者研究", "，後者研究", "。"],
+        answers: ["藥物作用", "體內歷程"],
+        options: [
+            "藥物作用", "體內歷程",
+            "因果評估", "疾病分類", "檢驗效度"
+        ]
     },
     {
         img: "Stage1-p2.png",
-        question: "安眠藥可以直接購買嗎？",
-        before: "處方安眠藥須憑",
-        after: "才能調劑。",
-        options: ["身分證件", "醫師處方", "會員卡片"],
-        correct: "醫師處方"
+        question: "致效劑與拮抗劑對受體的作用有何不同？",
+        segments: ["致效劑可", "，拮抗劑可", "。"],
+        answers: ["活化受體", "阻斷作用"],
+        options: [
+            "活化受體", "阻斷作用",
+            "形成抗體", "修復細胞", "辨識抗原"
+        ]
     },
     {
         img: "Stage1-p3.png",
-        question: "有沒有能讓別人失去意識的藥？",
-        before: "針對這種用途，本店",
-        after: "相關藥物。",
-        options: ["推薦使用", "拒絕提供", "免費贈送"],
-        correct: "拒絕提供"
+        question: "檢驗敏感度與特異度分別代表哪種辨識能力？",
+        segments: ["敏感度辨識", "，特異度辨識", "。"],
+        answers: ["真陽性", "真陰性"],
+        options: [
+            "真陽性", "真陰性",
+            "偽陽性", "偽陰性", "因果關係"
+        ]
     },
     {
         img: "Stage1-p4.png",
-        question: "可以偷偷在別人的飲料裡加藥嗎？",
-        before: "未經對方同意，",
-        after: "擅自下藥。",
-        options: ["可以", "不可以", "偶爾可以"],
-        correct: "不可以"
+        question: "藥物不良反應通報是否能直接證明因果關係？",
+        segments: ["通報提供", "，仍須進行", "。"],
+        answers: ["安全性訊號", "因果評估"],
+        options: [
+            "安全性訊號", "因果評估",
+            "確定診斷", "療效保證", "處方審核"
+        ]
     },
     {
         img: "Stage1-p5.png",
-        question: "喝完飲料後突然失憶，怎麼辦？",
-        before: "若懷疑遭人下藥，請",
-        after: "並尋求協助。",
-        options: ["回家睡覺", "儘速就醫", "自行服藥"],
-        correct: "儘速就醫"
+        question: "對方意識不清，沒有拒絕就代表同意嗎？",
+        segments: ["", ""],
+        answers: ["不行，必須尊重自主同意。"],
+        options: [
+            "不行，必須尊重自主同意。",
+            "沉默就代表同意。",
+            "只要認識就可以。"
+        ]
     },
     {
         img: "Stage1-p6.png",
-        question: "如果對方不知道，給他吃藥也沒關係吧？",
-        before: "非緊急情況下，給藥應取得",
-        after: "並遵循醫囑。",
-        options: ["朋友同意", "本人同意", "店員同意"],
-        correct: "本人同意"
+        question: "有人疑似遭人下藥，意識不清，該怎麼辦？",
+        segments: ["", ""],
+        answers: ["立即尋求緊急醫療協助。"],
+        options: [
+            "立即尋求緊急醫療協助。",
+            "讓對方獨自離開。",
+            "要求對方自行處理。"
+        ]
     }
 ];
 
+// ==============================
+// 2. 藥物資訊查找表
+// ==============================
 
-// ========================================
-// 2. 遊戲狀態
-// ========================================
+const reference = [
+    [
+        "理",
+        "基礎藥理學",
+        "藥效學研究藥物對人體的作用；藥物動力學研究藥物在人體內的歷程。"
+    ],
+    [
+        "受",
+        "受體與神經藥理",
+        "致效劑可活化受體；拮抗劑可阻斷致效劑所引發的受體作用。"
+    ],
+    [
+        "檢",
+        "毒物檢驗與判讀",
+        "敏感度為正確辨識真陽性的比例；特異度為正確辨識真陰性的比例。"
+    ],
+    [
+        "藥",
+        "藥物安全監測",
+        "藥物不良反應通報可提供安全性訊號，但仍須進行因果評估。"
+    ],
+    [
+        "護",
+        "同意與緊急求助",
+        "意識不清時無法有效表達同意。疑似遭人下藥或中毒，應立即尋求醫療協助。"
+    ]
+];
 
-let currentCustomer = 0;
+// ==============================
+// 3. 遊戲變數
+// ==============================
 
 let hp = 100;
 let maxHP = 100;
 let damagePerWrongAnswer = 10;
 
-let answerCards = [];
-let draggingCard = null;
+let currentCustomer = 0;
+let served = 0;
+let order = [];
 
+let answerCards = [];
+let slots = [];
+
+let draggingCard = null;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
 
-let selectedAnswer = "";
-let answerFeedback = "";
-
-let questionLocked = false;
-let correctTime = 0;
-let nextDelay = 1500;
-
+let tableOpen = false;
 let gameFinished = false;
 
-// 填空槽位置
-let boxX = 740;
-let boxY = 570;
-let boxW = 240;
-let boxH = 65;
+let phase = "enter";
+let customerX = 1400;
+let phaseTime = 0;
+let lastFrame = 0;
 
-// ========================================
-// 3. 載入圖片
-// ========================================
+const iconRect = {
+    x: 100,
+    y: 545,
+    w: 95,
+    h: 104
+};
+
+// ==============================
+// 4. 載入圖片
+// ==============================
 
 function preload() {
 
-    let path = "../../images/Stage1-1/";
+    const p = "../../images/Stage1-1/";
 
-    bgImg = loadImage(
-        path + "Stage1-background.png"
-    );
+    bgImg = loadImage(p + "Stage1-background.png");
 
     foregroundImg = loadImage(
-        path + "Stage1-foreground.png"
+        p + "Stage1-foreground.png"
     );
 
-    // 載入所有顧客圖片
-    for (let customer of customers) {
-        customerImgs.push(
-            loadImage(path + customer.img)
-        );
-    }
-
     playerChatBoxImg = loadImage(
-        path + "Stage1-playerChatBox-L.png"
+        p + "Stage1-playerChatBox-L.png"
     );
 
     customerChatBoxImg = loadImage(
-        path + "Stage1-customerChatBox-L.png"
+        p + "Stage1-customerChatBox-L.png"
     );
 
     ansBoxImg = loadImage(
-        path + "Stage1-ansBox-M.png"
+        p + "Stage1-ansBox-M.png"
     );
 
     ansCardImg = loadImage(
-        path + "Stage1-ansCard-M.png"
+        p + "Stage1-ansCard-M.png"
+    );
+
+    tableIcon = loadImage(
+        p + "Stage1-comparTableIcon.png"
+    );
+
+    tableImg = loadImage(
+        p + "Stage1-comparTable.png"
+    );
+
+    customerImgs = customers.map(
+        c => loadImage(p + c.img)
     );
 }
 
-// ========================================
-// 4. 初始化
-// ========================================
+// ==============================
+// 5. 初始化
+// ==============================
 
 function setup() {
 
     createCanvas(1200, 780);
 
-    loadQuestion();
+    textFont("sans-serif");
+
+    lastFrame = millis();
+
+    nextQuestion();
 }
 
-// ========================================
-// 5. 載入目前題目
-// ========================================
+// ==============================
+// 6. 隨機抽題
+// ==============================
 
-function loadQuestion() {
+function nextQuestion() {
 
-    // 清除上一題的狀態
-    answerCards = [];
+    if (!order.length) {
+
+        order = shuffle(
+            customers.map((_, i) => i)
+        );
+
+        if (
+            served > 0 &&
+            order[0] === currentCustomer
+        ) {
+            [order[0], order[1]] =
+                [order[1], order[0]];
+        }
+    }
+
+    currentCustomer = order.shift();
+
+    const q = customers[currentCustomer];
+
     draggingCard = null;
 
-    selectedAnswer = "";
-    answerFeedback = "";
+    phase = "enter";
+    customerX = 1400;
+    phaseTime = millis();
 
-    questionLocked = false;
-    correctTime = 0;
+    slots = q.answers.map((answer, i) => ({
 
-    let customer = customers[currentCustomer];
+        answer: answer,
+        filled: false,
 
-    // 隨機排列答案，不修改原始題庫
-    let options = shuffle(
-        customer.options.slice()
-    );
+        x: q.answers.length === 1
+            ? 740
+            : 560 + i * 330,
 
-    for (let i = 0; i < options.length; i++) {
+        y: 570,
 
-        let x = 500 + i * 220;
-        let y = 675;
+        w: q.answers.length === 1
+            ? 220
+            : 175,
 
-        answerCards.push({
-            text: options[i],
-            x: x,
-            y: y,
-            homeX: x,
-            homeY: y,
-            w: 200,
-            h: 65
-        });
+        h: 54
+    }));
+
+    const longAnswer =
+        q.segments.every(s => !s);
+
+    if (longAnswer) {
+
+        slots[0].x = 725;
+        slots[0].w = 530;
     }
+
+    const opts = shuffle(q.options.slice());
+
+    const w = longAnswer
+        ? 285
+        : Math.min(
+            200,
+            Math.floor(900 / opts.length) - 12
+        );
+
+    answerCards = opts.map((t, i) => {
+
+        let x = 725 +
+            (i - (opts.length - 1) / 2) *
+            (w + 12);
+
+        return {
+
+            text: t,
+
+            x: x,
+            y: 675,
+
+            homeX: x,
+            homeY: 675,
+
+            w: w,
+            h: 65,
+
+            locked: false
+        };
+    });
 }
 
-// ========================================
-// 6. 每一幀更新畫面
-// ========================================
+// ==============================
+// 7. 主畫面
+// ==============================
 
 function draw() {
 
-    background(0);
+    let now = millis();
 
-    // 全部答完
-    if (gameFinished) {
-        drawFinishScreen();
-        return;
+    let dt = Math.min(
+        50,
+        now - lastFrame
+    );
+
+    lastFrame = now;
+
+    // 顧客進出場動畫
+
+    if (!tableOpen && !gameFinished) {
+
+        if (phase === "enter") {
+
+            customerX = Math.max(
+                600,
+                customerX - dt * 1.25
+            );
+
+            if (customerX === 600) {
+                phase = "answer";
+            }
+
+        } else if (
+            phase === "hold" &&
+            now - phaseTime >= 900
+        ) {
+
+            phase = "leave";
+
+        } else if (phase === "leave") {
+
+            customerX -= dt * 1.25;
+
+            if (customerX < -220) {
+
+    served++;
+
+            if (served >= customers.length) {
+
+                gameFinished = true;
+
+                window.location.href = "../stage1-2/";
+
+            } else {
+
+                nextQuestion();
+            }
+        }
+        }
     }
 
-    let customer = customers[currentCustomer];
-    let customerImg = customerImgs[currentCustomer];
+    background(0);
 
-    // ---------- 藥局背景 ----------
+    // 藥局背景
 
     imageMode(CORNER);
-    image(bgImg, 0, 0, width, height);
 
-    // ---------- 顧客人物 ----------
+    image(
+        bgImg,
+        0, 0,
+        width, height
+    );
+
+    // 顧客
+
+    let im = customerImgs[currentCustomer];
 
     imageMode(CENTER);
 
-    let customerW = 300;
-
-    let customerH =
-        customerW *
-        customerImg.height /
-        customerImg.width;
-
     image(
-        customerImg,
-        width / 2,
+        im,
+        customerX,
         height * 0.45,
-        customerW,
-        customerH
+        300,
+        300 * im.height / im.width
     );
 
-    // ---------- 前景櫃檯 ----------
+    // 櫃檯前景
 
     imageMode(CORNER);
 
@@ -239,48 +394,59 @@ function draw() {
         height * 0.4
     );
 
-    // ---------- 玩家對話框 ----------
+    // 問答畫面
+
+    if (
+        phase === "answer" ||
+        phase === "hold"
+    ) {
+
+        drawQuestion();
+    }
+
+    drawHUD();
+
+    // 查找表圖示
+
+    imageMode(CORNER);
+
+    image(
+        tableIcon,
+        iconRect.x,
+        iconRect.y,
+        iconRect.w,
+        iconRect.h
+    );
+
+    fill(65, 45, 30);
+    noStroke();
+
+    textSize(16);
+    textAlign(CENTER, CENTER);
+
+    text("查找表", 147, 660);
+
+    if (tableOpen) {
+
+        drawReference();
+    }
+}
+
+// ==============================
+// 8. 繪製問答畫面
+// ==============================
+
+function drawQuestion() {
+
+    const q = customers[currentCustomer];
 
     imageMode(CORNER);
 
     image(
         playerChatBoxImg,
-        350, 510,
-        750, 150
+        270, 510,
+        900, 150
     );
-
-    // 填空前後文字
-    fill(65, 45, 30);
-    noStroke();
-
-    textSize(22);
-    textAlign(CENTER, CENTER);
-
-    text(customer.before, 520, boxY);
-    text(customer.after, 960, boxY);
-
-    // ---------- 答案填空槽 ----------
-
-    imageMode(CENTER);
-
-    image(
-        ansBoxImg,
-        boxX, boxY,
-        boxW, boxH
-    );
-
-    // 尚未答對時顯示問號
-    if (!questionLocked) {
-
-        fill(160, 130, 95);
-        textSize(18);
-
-        text("？", boxX, boxY);
-    }
-
-    // ---------- 顧客對話框 ----------
-
-    imageMode(CORNER);
 
     image(
         customerChatBoxImg,
@@ -288,196 +454,399 @@ function draw() {
         450, 150
     );
 
-    // 顧客提問文字
-    fill(65, 45, 30);
     noStroke();
+    fill(65, 45, 30);
 
-    textSize(22);
     textAlign(CENTER, CENTER);
+textSize(20);
+textLeading(28);
+
+// 手動處理中文自動換行
+let questionLines = [];
+let currentLine = "";
+
+for (let char of q.question) {
+
+    if (textWidth(currentLine + char) > 310) {
+
+        questionLines.push(currentLine);
+        currentLine = char;
+
+    } else {
+
+        currentLine += char;
+    }
+    }
+
+    if (currentLine !== "") {
+        questionLines.push(currentLine);
+    }
 
     text(
-        customer.question,
-        770, 125,
-        370, 90
+        questionLines.join("\n"),
+        960,
+        170
     );
 
-    // ---------- 答案字卡 ----------
+    // 填空槽
 
-    drawAnswerCards();
+    imageMode(CENTER);
 
-    // ---------- 答題進度 ----------
+    for (const s of slots) {
 
-    drawProgress();
-    drawHP();
+        image(
+            ansBoxImg,
+            s.x, s.y,
+            s.w, s.h
+        );
 
-    // ---------- 自動切換下一題 ----------
+        if (!s.filled) {
+
+            fill(160, 130, 95);
+            textSize(18);
+
+            text("？", s.x, s.y);
+        }
+    }
+
+    // 工讀生台詞
+
+    fill(65, 45, 30);
+    textSize(18);
 
     if (
-        questionLocked &&
-        millis() - correctTime >= nextDelay
+        slots.length === 1 &&
+        !q.segments.every(s => !s)
     ) {
-        nextQuestion();
+
+        text(q.segments[0], 460, 570);
+        text(q.segments[1], 1000, 570);
+    }
+
+    if (slots.length === 2) {
+
+    textSize(18);
+
+    text(q.segments[0], 390, 570);
+    text(q.segments[1], 725, 570);
+    text(q.segments[2], 1030, 570);
+    }
+
+    // 答案字卡
+
+    for (const c of answerCards) {
+
+        if (c !== draggingCard) {
+            drawCard(c);
+        }
+    }
+
+    if (draggingCard) {
+
+        drawCard(draggingCard);
     }
 }
 
-// ========================================
-// 7. 繪製答案字卡
-// ========================================
+// ==============================
+// 9. 繪製字卡
+// ==============================
 
-function drawAnswerCards() {
+function drawCard(c) {
 
     push();
 
     imageMode(CENTER);
-    textAlign(CENTER, CENTER);
-    textSize(22);
+
+    image(
+        ansCardImg,
+        c.x, c.y,
+        c.w, c.h
+    );
+
+    fill(65, 48, 32);
     noStroke();
 
-    for (let card of answerCards) {
+    textAlign(CENTER, CENTER);
 
-        // 拖曳中的字卡稍後再畫
-        if (card === draggingCard) continue;
+    textSize(
+        c.text.length > 12 ? 17 : 20
+    );
 
-        image(
-            ansCardImg,
-            card.x,
-            card.y,
-            card.w,
-            card.h
-        );
-
-        fill(65, 48, 32);
-
-        text(
-            card.text,
-            card.x,
-            card.y
-        );
-    }
-
-    // 拖曳中的字卡放在最上層
-    if (draggingCard) {
-
-        image(
-            ansCardImg,
-            draggingCard.x,
-            draggingCard.y,
-            draggingCard.w,
-            draggingCard.h
-        );
-
-        fill(65, 48, 32);
-
-        text(
-            draggingCard.text,
-            draggingCard.x,
-            draggingCard.y
-        );
-    }
-
-    // 答題結果
-    if (answerFeedback !== "") {
-
-        textSize(20);
-
-        if (
-        selectedAnswer ===
-        customers[currentCustomer].correct
-        ) {
-        fill(40, 100, 55);
-        } else {
-        fill(160, 45, 35);
-        }
-
-        text(answerFeedback, 200, 700);
-        }
+    text(
+        c.text,
+        c.x - c.w / 2 + 10,
+        c.y - c.h / 2 + 5,
+        c.w - 20,
+        c.h - 10
+    );
 
     pop();
 }
 
-// ========================================
-// 8. 繪製答題進度
-// ========================================
+// ==============================
+// 10. HP 與顧客進度
+// ==============================
 
-function drawProgress() {
+function drawHUD() {
 
     push();
 
     rectMode(CORNER);
     noStroke();
 
-    fill(250, 235, 205, 220);
+    fill(250, 235, 205, 230);
+
     rect(25, 75, 210, 75, 12);
+    rect(25, 165, 210, 55, 12);
 
     fill(65, 45, 30);
-    textSize(20);
+
     textAlign(LEFT, CENTER);
+    textSize(20);
 
     text(
-        "顧客 " +
-        (currentCustomer + 1) +
-        " / " +
-        customers.length,
+        "顧客 " + Math.min(served + 1, customers.length) + " / " + customers.length,
         45, 98
     );
 
-    // 進度條底色
     fill(190, 165, 130);
+
     rect(45, 122, 170, 10, 5);
 
-    let completed = currentCustomer;
+    fill(100, 135, 85);
 
-    if (questionLocked) {
-        completed++;
+    rect(
+        45, 122,
+        170 * served / customers.length,
+        10, 5
+    );
+
+    if (hp <= 30) {
+
+        fill(190, 40, 40);
+
+    } else {
+
+        fill(65, 45, 30);
     }
 
-    let progressW =
-        170 * completed / customers.length;
+    textSize(24);
 
-    // 進度條填色
-    fill(100, 135, 85);
-    rect(45, 122, progressW, 10, 5);
+    text(
+        "HP: " + hp + " / " + maxHP,
+        45, 192
+    );
 
     pop();
 }
 
-// ========================================
-// 9. 滑鼠按下
-// ========================================
+// ==============================
+// 11. 查找表視窗
+// ==============================
+
+function drawReference() {
+
+    push();
+
+    rectMode(CORNER);
+    imageMode(CORNER);
+    noStroke();
+
+    // 黑色半透明遮罩
+
+    fill(0, 0, 0, 170);
+
+    rect(0, 0, width, height);
+
+    // 手冊背景
+
+    fill(249, 236, 207);
+
+    rect(
+        180, 45,
+        840, 690,
+        18
+    );
+
+    image(
+        tableImg,
+        205, 62,
+        60, 70
+    );
+
+    fill(65, 45, 30);
+
+    textAlign(LEFT, CENTER);
+    textSize(30);
+
+    text(
+        "藥物安全與臨床辨識手冊",
+        280, 100
+    );
+
+    textSize(18);
+
+    text("× 關閉", 920, 100);
+
+    // 手冊內容
+
+    for (
+        let i = 0;
+        i < reference.length;
+        i++
+    ) {
+
+        let y = 145 + i * 108;
+
+        fill(235, 217, 182);
+
+        rect(
+            210, y,
+            780, 96,
+            10
+        );
+
+        // 圓形分類圖示
+
+        fill(123, 105, 75);
+
+        ellipse(
+            251,
+            y + 48,
+            52, 52
+        );
+
+        fill(255, 245, 220);
+
+        textAlign(CENTER, CENTER);
+        textSize(25);
+
+        text(
+            reference[i][0],
+            251,
+            y + 48
+        );
+
+        // 標題
+
+        textAlign(LEFT, TOP);
+
+        fill(65, 45, 30);
+        textSize(21);
+
+        text(
+            reference[i][1],
+            292,
+            y + 10
+        );
+
+        // 內文
+
+        textSize(17);
+
+        text(
+            reference[i][2],
+            292,
+            y + 38,
+            675,
+            53
+        );
+    }
+
+    textSize(14);
+    textAlign(CENTER, CENTER);
+
+    text(
+        "遊戲用簡化衛教資料｜疑似中毒請尋求專業醫療協助",
+        600, 710
+    );
+
+    pop();
+}
+
+// ==============================
+// 12. 碰撞判定
+// ==============================
+
+function inside(x, y, r) {
+
+    return (
+        x >= r.x &&
+        x <= r.x + r.w &&
+        y >= r.y &&
+        y <= r.y + r.h
+    );
+}
+
+// ==============================
+// 13. 滑鼠按下
+// ==============================
 
 function mousePressed() {
 
-    // 答對後禁止再次拖曳
-    if (questionLocked || gameFinished) return;
+    if (gameFinished) return;
 
-    for (let card of answerCards) {
+    // 關閉查找表
+
+    if (tableOpen) {
 
         if (
-            mouseX > card.x - card.w / 2 &&
-            mouseX < card.x + card.w / 2 &&
-            mouseY > card.y - card.h / 2 &&
-            mouseY < card.y + card.h / 2
+            (mouseX > 900 && mouseY < 130) ||
+            mouseX < 180 ||
+            mouseX > 1020 ||
+            mouseY < 45 ||
+            mouseY > 735
         ) {
 
-            draggingCard = card;
+            tableOpen = false;
+        }
 
-            dragOffsetX = mouseX - card.x;
-            dragOffsetY = mouseY - card.y;
+        return;
+    }
 
-            answerFeedback = "";
+    // 開啟查找表
+
+    if (
+        inside(mouseX, mouseY, iconRect)
+    ) {
+
+        tableOpen = true;
+
+        return;
+    }
+
+    if (phase !== "answer") return;
+
+    // 選擇字卡
+
+    for (const c of answerCards) {
+
+        if (
+            !c.locked &&
+            Math.abs(mouseX - c.x) < c.w / 2 &&
+            Math.abs(mouseY - c.y) < c.h / 2
+        ) {
+
+            draggingCard = c;
+
+            dragOffsetX = mouseX - c.x;
+            dragOffsetY = mouseY - c.y;
 
             break;
         }
     }
 }
 
-// ========================================
-// 10. 滑鼠拖曳
-// ========================================
+// ==============================
+// 14. 拖曳字卡
+// ==============================
 
 function mouseDragged() {
 
-    if (draggingCard && !questionLocked) {
+    if (
+        draggingCard &&
+        !tableOpen
+    ) {
 
         draggingCard.x =
             mouseX - dragOffsetX;
@@ -487,141 +856,106 @@ function mouseDragged() {
     }
 }
 
-// ========================================
-// 11. 滑鼠放開與答案判定
-// ========================================
-
+// ==============================
+// 15. 答案判定
+// ==============================
 
 function mouseReleased() {
 
-    if (!draggingCard || questionLocked || gameFinished) return;
+    if (!draggingCard) return;
 
-    let customer = customers[currentCustomer];
-
-    // 判斷字卡是否進入填空槽
-    if (
-        abs(draggingCard.x - boxX) < boxW / 2 &&
-        abs(draggingCard.y - boxY) < boxH / 2
-    ) {
-
-        selectedAnswer = draggingCard.text;
-
-        // 字卡吸附至填空槽
-        draggingCard.x = boxX;
-        draggingCard.y = boxY;
-
-        // 判斷答案是否正確
-        if (selectedAnswer === customer.correct) {
-
-            answerFeedback = "回答正確！";
-
-        } else {
-
-            // 答錯扣除 10 HP
-            hp = max(0, hp - damagePerWrongAnswer);
-
-            answerFeedback = "回答錯誤！HP -10";
-        }
-
-        // 無論答對或答錯，都鎖定題目
-        questionLocked = true;
-
-        // 開始計算切換時間
-        correctTime = millis();
-
-        // HP 歸零，進入壞結局
-        if (hp <= 0) {
-
-            gameFinished = true;
-
-            window.location.href = "../end-bad1/";
-        }
-
-    } else {
-
-        // 沒有放進填空槽，不扣血
-        draggingCard.x = draggingCard.homeX;
-        draggingCard.y = draggingCard.homeY;
-    }
+    const c = draggingCard;
 
     draggingCard = null;
-}
 
-// ========================================
-// 12. 切換下一位顧客
-// ========================================
+    const s = slots.find(s =>
 
-function nextQuestion() {
+        Math.abs(c.x - s.x) < s.w / 2 &&
 
-    currentCustomer++;
+        Math.abs(c.y - s.y) < s.h / 2
+    );
 
-    if (currentCustomer < customers.length) {
+    // 答對才吸附
 
-        loadQuestion();
+    if (
+        s &&
+        !s.filled &&
+        c.text === s.answer
+    ) {
+
+        c.x = s.x;
+        c.y = s.y;
+
+        c.w = s.w;
+        c.h = s.h;
+
+        c.locked = true;
+
+        s.filled = true;
+
+        // 所有空格填完才切換顧客
+
+        if (
+            slots.every(s => s.filled)
+        ) {
+
+            phase = "hold";
+
+            phaseTime = millis();
+        }
 
     } else {
+
+        // 答錯返回原位
+
+        c.x = c.homeX;
+        c.y = c.homeY;
+
+        // 只有放入錯誤答案才扣血
+
+        if (s && !s.filled) {
+
+            changeHP(
+                -damagePerWrongAnswer
+            );
+        }
+    }
+}
+
+// ==============================
+// 16. 共用 HP 函式
+// ==============================
+
+function changeHP(delta) {
+
+    hp = Math.max(
+        0,
+        Math.min(
+            maxHP,
+            hp + delta
+        )
+    );
+
+    if (
+        hp === 0 &&
+        !gameFinished
+    ) {
 
         gameFinished = true;
 
-        // 兩秒後進入 Stage 1-2
-        setTimeout(function () {
-
-            window.location.href = "../stage1-2/";
-
-        }, 2000);
+        window.location.href =
+            "../end-bad1/";
     }
 }
 
-// ========================================
-// 13. 完成畫面
-// ========================================
+// ==============================
+// 17. ESC 關閉查找表
+// ==============================
 
-function drawFinishScreen() {
+function keyPressed() {
 
-    imageMode(CORNER);
+    if (keyCode === 27) {
 
-    image(bgImg, 0, 0, width, height);
-
-    noStroke();
-
-    fill(0, 0, 0, 160);
-    rect(0, 0, width, height);
-
-    fill(255, 240, 210);
-    textAlign(CENTER, CENTER);
-
-    textSize(48);
-    text("第一階段完成！", width / 2, height / 2 - 60);
-
-    textSize(26);
-    text("已成功接待所有顧客", width / 2, height / 2);
-
-    textSize(20);
-    text("即將進入下一階段……", width / 2, height / 2 + 60);
-}
-
-function drawHP() {
-
-    push();
-
-    rectMode(CORNER);
-    noStroke();
-
-    // HP 背景
-    fill(250, 235, 205, 230);
-    rect(25, 165, 210, 55, 12);
-
-    // HP 文字顏色
-    if (hp <= 30) {
-        fill(190, 40, 40);
-    } else {
-        fill(65, 45, 30);
+        tableOpen = false;
     }
-
-    textSize(24);
-    textAlign(LEFT, CENTER);
-
-    text("HP: " + hp + " / " + maxHP, 45, 192);
-
-    pop();
 }
