@@ -5,7 +5,7 @@ let imgBtnRenew;
 
 let bubbleIndex = 0;
 let lastSwitchTime = 0;
-let showSummary = false; // 是否已點擊下方按鈕打開總結卡片
+let showSummary = false; 
 let switchInterval = 2500;
 
 // 依角色設定頭上座標 x, y 與氣泡寬高 w, h
@@ -140,19 +140,8 @@ function drawRoleSpeechBubble(data) {
     image(imgChatBubble, box.x, box.y, box.w, box.h);
   }
 
-  // 2. Speaker 標籤（放在氣泡左上角）
-  // textSize(14);
-  // textStyle(BOLD);
-  // let tagW = textWidth(data.speaker) + 24;
-  // noStroke();
-  // fill(r, g, b);
-  // rect(box.x + 28, box.y + 4, tagW, 26, 13);
 
-  // fill(255);
-  // textAlign(CENTER, CENTER);
-  // text(data.speaker, box.x + 28 + tagW / 2, box.y + 17);
-
-  // 3. 對話內文
+  // 2. 對話內文
   fill(60, 48, 36);
   textSize(16);
   textStyle(BOLD);
