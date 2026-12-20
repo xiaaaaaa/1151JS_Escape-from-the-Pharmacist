@@ -4,6 +4,7 @@
 let bgImgs = [], talkImgs = [];
 let voiceSounds = []; 
 let breathingSound;
+let bgmSound; 
 let btnNoImg, btnYesImg;
 
 let currentLoop = 0;
@@ -36,7 +37,10 @@ function preload() {
     voiceSounds.push(new Audio(`../../sounds/Stage2/stage2-voice-${i}.mp3`)); 
   }
   breathingSound = new Audio('../../sounds/Stage2/stage2-heavy breathing.mp3'); 
-  breathingSound.loop = true; // [新增語音] 超過12秒自動循環播放
+  breathingSound.loop = true; // 超過12秒自動輪播
+  bgmSound = new Audio('../../bgms/stage2-bgm.mp3'); 
+  bgmSound.loop = true; // 播完自動輪播
+  bgmSound.volume = 0.4; // 壓低音量避免蓋過人聲
   btnNoImg = loadImage('../../images/Stage2/Stage2-no.png');
   btnYesImg = loadImage('../../images/Stage2/Stage2-yes.png');
 }
@@ -120,6 +124,7 @@ function setup() {
   startTime = millis(); // 記下本輪開始的時間（毫秒）
   setRandomTalkPos();
   setupButtonsForLoop();
+  bgmSound.play().catch(() => {}); // 進入 Stage 2 開始播放，.catch 防止自動播放被擋時報錯
 }
 
 // ==========================================
@@ -305,6 +310,8 @@ function mousePressed() {
     } else {
       breathingSound.pause(); 
       breathingSound.currentTime = 0;
+      bgmSound.pause(); // 離開 Stage 2 停播
+      bgmSound.currentTime = 0;
       window.location.href = '../stage3/'; // 第3輪也拒絕成功 → 前往 Stage 3
     }
     return;
@@ -315,6 +322,8 @@ function mousePressed() {
     if (btnElapsed >= yBtn.appearOffset && abs(mouseX - yBtn.x) < yesW / 2 && abs(mouseY - yBtn.y) < yesH / 2) {
       voiceSounds[currentLoop].pause(); 
       breathingSound.pause(); 
+      bgmSound.pause(); // 離開 Stage 2 停播
+      bgmSound.currentTime = 0;
       window.location.href = '../end-bad1/'; // 點中 YES → 進入壞結局 1
       return;
     }
