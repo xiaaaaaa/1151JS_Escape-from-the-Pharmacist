@@ -261,7 +261,7 @@ function nextQuestion() {
     if (longAnswer) {
 
         slots[0].x = 725;
-        slots[0].w = 530;
+        slots[0].w = 285;
     }
 
     const opts = shuffle(q.options.slice());
@@ -292,7 +292,8 @@ function nextQuestion() {
             w: w,
             h: 65,
 
-            locked: false
+            locked: false,
+            shakeTime: 0
         };
     });
 }
@@ -444,8 +445,8 @@ function drawQuestion() {
 
     image(
         playerChatBoxImg,
-        270, 510,
-        900, 150
+        285, 510,
+        885, 150
     );
 
     image(
@@ -485,7 +486,7 @@ for (let char of q.question) {
     text(
         questionLines.join("\n"),
         960,
-        170
+        178
     );
 
     // 填空槽
@@ -509,7 +510,73 @@ for (let char of q.question) {
         }
     }
 
-    // 工讀生台詞
+        // 工讀生台詞（雙填空題先算位置，讓字與框間距一致）
+
+    fill(65, 45, 30);
+    textSize(18);
+
+    if (slots.length === 2) {
+
+        const gap = 12; // 統一設定字與框的間距
+
+        // 1. 先量出每一段文字的寬度
+        let w0 = textWidth(q.segments[0]);
+        let w1 = textWidth(q.segments[1]);
+        let w2 = textWidth(q.segments[2]);
+
+        // 2. 計算整句話（3 段文字 + 2 個框 + 4 個間距）的總寬度
+        let totalW = w0 + slots[0].w + w1 + slots[1].w + w2 + gap * 4;
+
+        // 3. 以對話框中心 (727.5) 算出起點 X，讓整句話水平置中
+        let curX = 727.5 - totalW / 2;
+
+        textAlign(LEFT, CENTER);
+
+        // 第一段文字
+        text(q.segments[0], curX, 570);
+        curX += w0 + gap;
+
+        // 更新第一個框的 X 位置
+        slots[0].x = curX + slots[0].w / 2;
+        curX += slots[0].w + gap;
+
+        // 第二段文字
+        text(q.segments[1], curX, 570);
+        curX += w1 + gap;
+
+        // 更新第二個框的 X 位置
+        slots[1].x = curX + slots[1].w / 2;
+        curX += slots[1].w + gap;
+
+        // 第三段文字（句號）
+        text(q.segments[2], curX, 570);
+
+        // 恢復預設對齊
+        textAlign(CENTER, CENTER);
+    }
+
+    // 填空槽
+
+    imageMode(CENTER);
+
+    for (const s of slots) {
+
+        image(
+            ansBoxImg,
+            s.x, s.y,
+            s.w, s.h
+        );
+
+        if (!s.filled) {
+
+            fill(160, 130, 95);
+            textSize(18);
+
+            text("？", s.x, s.y);
+        }
+    }
+
+    // 工讀生台詞（單填空題）
 
     fill(65, 45, 30);
     textSize(18);
@@ -521,15 +588,6 @@ for (let char of q.question) {
 
         text(q.segments[0], 460, 570);
         text(q.segments[1], 1000, 570);
-    }
-
-    if (slots.length === 2) {
-
-    textSize(18);
-
-    text(q.segments[0], 390, 570);
-    text(q.segments[1], 725, 570);
-    text(q.segments[2], 1030, 570);
     }
 
     // 答案字卡
@@ -555,11 +613,28 @@ function drawCard(c) {
 
     push();
 
+    let offsetX = 0;
+
+    if (c.shakeTime > 0) {
+
+        let elapsed = millis() - c.shakeTime;
+        const duration = 400;
+
+        if (elapsed < duration) {
+
+            offsetX = sin(elapsed * 0.06) * 10 * (1 - elapsed / duration);
+
+        } else {
+
+            c.shakeTime = 0;
+        }
+    }
+
     imageMode(CENTER);
 
     image(
         ansCardImg,
-        c.x, c.y,
+        c.x + offsetX, c.y,
         c.w, c.h
     );
 
@@ -572,9 +647,13 @@ function drawCard(c) {
         c.text.length > 12 ? 17 : 20
     );
 
+    
+    // 句號結尾的選項，右移一點
+    let textShiftX = c.text.endsWith("。") ? 4 : 0;
+
     text(
         c.text,
-        c.x - c.w / 2 + 10,
+        c.x + offsetX + textShiftX - c.w / 2 + 10,
         c.y - c.h / 2 + 5,
         c.w - 20,
         c.h - 10
@@ -828,6 +907,7 @@ function mousePressed() {
         ) {
 
             draggingCard = c;
+            c.shakeTime = 0;
 
             dragOffsetX = mouseX - c.x;
             dragOffsetY = mouseY - c.y;
@@ -914,6 +994,8 @@ function mouseReleased() {
         // 只有放入錯誤答案才扣血
 
         if (s && !s.filled) {
+
+            c.shakeTime = millis();
 
             changeHP(
                 -damagePerWrongAnswer
