@@ -345,7 +345,7 @@ function draw() {
             if (served >= customers.length) {
 
                 gameFinished = true;
-
+                sessionStorage.setItem("stage1HP", hp);
                 window.location.href = "../stage1-2/";
 
             } else {
