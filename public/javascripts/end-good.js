@@ -6,7 +6,7 @@ let imgBtnRenew;
 let bubbleIndex = 0;
 let lastSwitchTime = 0;
 let showSummary = false; // 是否已點擊下方按鈕打開總結卡片
-const switchInterval = 2500;
+let switchInterval = 2500;
 
 // 依角色設定頭上座標 x, y 與氣泡寬高 w, h
 let goodEndingDialogues = [
