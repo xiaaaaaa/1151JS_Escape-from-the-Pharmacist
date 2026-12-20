@@ -26,7 +26,7 @@ let btnGiveUp  = { x: 350, y: 585, w: 510, h: 180 };
 // ================= 1. 預載圖片素材 =================
 function preload() {
   bgImg             = loadImage('../../images/Stage3/Stage3-bedroom.jpg');
-  imgBtnGiveUp      = loadImage('../../images/Stage3/Stage3-Btn-toBadEnd2.png'); // 注意檔名是 toBabEnd2
+  imgBtnGiveUp      = loadImage('../../images/Stage3/Stage3-Btn-toBadEnd2.png');
   imgBtnWatch       = loadImage('../../images/Stage3/Stage3-Btn-watch.png');
   imgBtnWatchResult = loadImage('../../images/Stage3/Stage3-Btn-watchResult.png');
   imgBtnPolice      = loadImage('../../images/Stage3/Stage3-Btn-police.png');
@@ -48,7 +48,7 @@ function draw() {
     image(bgImg, 0, 0, width, height);
   }
 
-  // 1. 繪製底部「頭好暈…算了，準備去上班吧」圖片按鈕（可點擊，滑鼠靠近會放大）
+  // 1. 繪製「頭好暈…算了，準備去上班吧」圖片按鈕（滑鼠靠近會放大）
   drawImageButton(btnGiveUp, imgBtnGiveUp, true);
 
   // 2. 若已拿起水壺：繪製「觀察一下水壺」圖片按鈕
@@ -139,7 +139,7 @@ function drawImageButton(btn, img, isInteractive = true) {
   pop();
 }
 
-// ================= 7. 對話框與文字換行工具 =================
+// ================= 7. 對話框與文字換行 =================
 // 對話框（ Stage1-ansBox-M.png ）
 function drawCloudyDialog() {
   push();
@@ -150,7 +150,7 @@ function drawCloudyDialog() {
 
   // 對話內文（內縮一點邊距，避免壓到圖片外圍的筆刷毛邊）
   noStroke();
-  fill(60, 48, 36); // 深咖啡色字體，跟圖片上按鈕的文字顏色一致
+  fill(60, 48, 36);
   textSize(17);
   textStyle(BOLD);
   textAlign(LEFT, TOP);

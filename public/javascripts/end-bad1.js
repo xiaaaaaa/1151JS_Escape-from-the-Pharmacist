@@ -112,7 +112,7 @@ function drawRestartButton(alpha) {
   let offsetY = map(alpha, 0, 255, 10, 0);
   let btnY = btnRestart.y + offsetY;
 
-  // 判斷滑鼠是否移入按鈕範圍（浮現差不多完成後才啟用放大互動）
+  // 判斷滑鼠是否移入按鈕範圍
   let hovered = alpha > 200 && isMouseIn({ x: btnRestart.x, y: btnY, w: btnRestart.w, h: btnRestart.h });
   let scaleFactor = hovered ? 1.06 : 1.0;
 

@@ -2,7 +2,12 @@ let bgImg;
 let foregroundImg;
 
 // HP 相關
-let hp = 100;
+let hp = Number(
+    sessionStorage.getItem("stage1HP") ?? 100
+);
+
+sessionStorage.removeItem("stage1HP");
+
 let hpBoxImg;
 let hpImgs = [];
 
@@ -25,6 +30,9 @@ let firstHandDelay = 5000;
 let nextHandTime = 0;
 
 let gameFinished = false;
+
+let gameStartTime = 0;
+let gameDuration = 60000;
 
 // Arduino 相關變數
 let serialPorts = [];
@@ -62,6 +70,8 @@ function setup() {
 
     createCanvas(1200, 780);
 
+    gameStartTime = millis();
+
     lastWaterTime = millis();
 
     // 遊戲開始 5 秒後才出現第一隻手
@@ -97,14 +107,22 @@ function draw() {
     );
 
     if (!gameFinished) {
-        updateWater();
-        updateHand();
+    updateWater();
+    updateHand();
+
+    if (!gameFinished && hp > 0 &&
+        millis() - gameStartTime >= gameDuration) {
+
+        gameFinished = true;
+        window.location.href = "../stage2/";
     }
+}
 
     // 繪製三個功能
     drawHP();
     drawWater();
     drawHand();
+    drawTimer();
 }
 
 //實作功能一：HP 血量條
@@ -420,4 +438,30 @@ function handleArduinoMessage(message) {
 
         lastBottleState = "DOWN";
     }
+}
+
+function drawTimer() {
+    let remaining = max(
+        0,
+        ceil((gameDuration - (millis() - gameStartTime)) / 1000)
+    );
+
+    push();
+
+    rectMode(CENTER);
+    noStroke();
+
+    fill(250, 235, 200);
+    rect(width / 2, 55, 220, 65, 12);
+
+    fill(65, 45, 30);
+    textAlign(CENTER, CENTER);
+
+    textSize(16);
+    text("剩餘時間", width / 2, 40);
+
+    textSize(26);
+    text(remaining + " 秒", width / 2, 65);
+
+    pop();
 }
