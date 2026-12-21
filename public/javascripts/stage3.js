@@ -11,6 +11,7 @@ let isObserved = false;       // 是否已點擊「觀察一下水壺」
 let isAllDialogRead = false;  // 是否已讀完所有對話
 let serialPorts = [];
 let connectingPorts = new Set();
+let lastBottleState = null;
 
 // 分段對話內容
 let bottleDialogLines = [
@@ -76,6 +77,12 @@ function draw() {
 }
 
 // ================= 4. Arduino 感測器觸發 =================
+function keyPressed() {
+  if (key === ' ') {
+    onSensorPickupBottle();
+  }
+}
+
 function onSensorPickupBottle() {
   if (isBottlePickedUp) return;
   isBottlePickedUp = true;
@@ -147,9 +154,12 @@ async function readArduino(reader, port) {
 }
 
 function handleArduinoMessage(message) {
-  if (message === 'UP') {
+  if (message !== 'UP' && message !== 'DOWN') return;
+
+  if (lastBottleState !== null && message !== lastBottleState) {
     onSensorPickupBottle();
   }
+  lastBottleState = message;
 }
 
 // ================= 5. 滑鼠點擊互動 =================
