@@ -2,7 +2,7 @@ let mainBgImg;
 let mainBtnImg;
 let mainBgm;
 
-const startButton = { x: 480, y: 465, w: 240, h: 102 };
+const startButton = { x: 590, y: 438, w: 320, h: 136 };
 const mainBgmStartTime = 3;
 
 function preload() {
@@ -28,7 +28,7 @@ function draw() {
   translate(startButton.x + startButton.w / 2, startButton.y + startButton.h / 2);
   scale(scaleFactor);
   imageMode(CENTER);
-  image(mainBtnImg, 150, -10, 320, 136);
+  image(mainBtnImg, 0, 0, startButton.w, startButton.h);
   pop();
 
   cursor(hovered ? HAND : ARROW);
