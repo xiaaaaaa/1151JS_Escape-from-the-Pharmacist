@@ -9,6 +9,8 @@ let imgDialogBox;
 let isBottlePickedUp = false; // 是否已拿起水壺
 let isObserved = false;       // 是否已點擊「觀察一下水壺」
 let isAllDialogRead = false;  // 是否已讀完所有對話
+let serialPorts = [];
+let connectingPorts = new Set();
 
 // 分段對話內容
 let bottleDialogLines = [
@@ -37,6 +39,7 @@ function preload() {
 function setup() {
   createCanvas(1200, 780);
   textFont('Microsoft JhengHei, PingFang TC, sans-serif');
+  reconnectArduino();
 }
 
 // ================= 3. 畫面繪製 =================
@@ -72,18 +75,81 @@ function draw() {
   updateCursor();
 }
 
-// ================= 4. 鍵盤與感測器觸發 =================
-function keyPressed() {
-  // 按下空白鍵模擬拿起水壺
-  if (key === ' ' && !isBottlePickedUp) {
-    onSensorPickupBottle();
-  }
-}
-
-// 感測器接口（未來硬體感測器訊號進來直接呼叫這支函式）
+// ================= 4. Arduino 感測器觸發 =================
 function onSensorPickupBottle() {
   if (isBottlePickedUp) return;
   isBottlePickedUp = true;
+}
+
+async function reconnectArduino() {
+  if (!('serial' in navigator)) {
+    console.error('此瀏覽器不支援 Web Serial API');
+    return;
+  }
+
+  try {
+    const ports = await navigator.serial.getPorts();
+    await Promise.all(ports.map(port => openArduinoPort(port)));
+  } catch (error) {
+    console.error('Arduino 自動重連失敗:', error);
+  }
+}
+
+async function openArduinoPort(port) {
+  if (serialPorts.includes(port) || connectingPorts.has(port)) return;
+
+  connectingPorts.add(port);
+  try {
+    await port.open({ baudRate: 9600 });
+    const reader = port.readable.getReader();
+    serialPorts.push(port);
+    console.log('Arduino 連線成功');
+    readArduino(reader, port);
+  } catch (error) {
+    console.error('Arduino 連線失敗:', error);
+  } finally {
+    connectingPorts.delete(port);
+  }
+}
+
+async function readArduino(reader, port) {
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        const message = line.trim();
+        console.log('Arduino:', message);
+        handleArduinoMessage(message);
+      }
+    }
+  } catch (error) {
+    console.error('Arduino 訊號讀取失敗:', error);
+  } finally {
+    reader.releaseLock();
+
+    try {
+      await port.close();
+    } catch (error) {
+      console.error('Arduino 連線關閉失敗:', error);
+    }
+
+    serialPorts = serialPorts.filter(connectedPort => connectedPort !== port);
+  }
+}
+
+function handleArduinoMessage(message) {
+  if (message === 'UP') {
+    onSensorPickupBottle();
+  }
 }
 
 // ================= 5. 滑鼠點擊互動 =================
