@@ -238,14 +238,6 @@ function setup() {
 
     reconnectArduino();
 
-    let connectButton1 = createButton("連接 Arduino 1");
-    connectButton1.position(20, 5);
-    connectButton1.mousePressed(connectArduino);
-
-    let connectButton2 = createButton("連接 Arduino 2");
-    connectButton2.position(160, 5);
-    connectButton2.mousePressed(connectArduino);
-
     nextQuestion();
 }
 
@@ -465,7 +457,6 @@ function draw() {
 
     drawHP();
     drawWater();
-    drawHand();
 
     // 查找表圖示
 
@@ -491,6 +482,8 @@ function draw() {
 
         drawReference();
     }
+
+    drawHand();
 }
 
 // ==============================
@@ -1168,16 +1161,6 @@ function keyPressed(event) {
 
     if (keyCode === 27) {
         tableOpen = false;
-    }
-}
-
-async function connectArduino() {
-
-    try {
-        let port = await navigator.serial.requestPort();
-        await openArduinoPort(port);
-    } catch (error) {
-        console.error("Arduino 連線失敗:", error);
     }
 }
 

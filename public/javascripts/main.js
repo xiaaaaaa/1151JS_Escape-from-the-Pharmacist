@@ -13,6 +13,8 @@ function preload() {
 
 function setup() {
   createCanvas(1200, 780);
+  createPortSelector('連接 Arduino 1', 12);
+  createPortSelector('連接 Arduino 2', 152);
   playMainBgm();
 }
 
@@ -50,4 +52,25 @@ function playMainBgm() {
 function isMouseIn(box) {
   return mouseX >= box.x && mouseX <= box.x + box.w &&
     mouseY >= box.y && mouseY <= box.y + box.h;
+}
+
+function createPortSelector(label, x) {
+  const button = createButton(label);
+  button.position(x, 8);
+  button.addClass('port-selector');
+  button.attribute('title', '選取 Arduino 裝置，進入 Stage 1 後自動連線');
+  button.mousePressed(selectArduinoPort);
+}
+
+async function selectArduinoPort() {
+  if (!('serial' in navigator)) {
+    console.error('此瀏覽器不支援 Web Serial API');
+    return;
+  }
+
+  try {
+    await navigator.serial.requestPort();
+  } catch (error) {
+    console.error('Arduino 裝置選取失敗:', error);
+  }
 }
