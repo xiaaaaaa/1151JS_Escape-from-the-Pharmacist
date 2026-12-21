@@ -122,6 +122,26 @@ let hp = 100;
 let maxHP = 100;
 let damagePerWrongAnswer = 10;
 
+let hpBoxImg;
+let hpImgs = [];
+let waterImg;
+let waterBoxImg;
+let waterPercent = 0;
+let waterDuration = 10000;
+let lastWaterTime = 0;
+let handImg;
+let handX;
+let handSide;
+let handActive = false;
+let handSpeed = 5;
+let handInterval = 7000;
+let firstHandDelay = 5000;
+let nextHandTime = 0;
+
+let serialPorts = [];
+let connectingPorts = new Set();
+let lastBottleState = null;
+
 let currentCustomer = 0;
 let served = 0;
 let order = [];
@@ -155,6 +175,7 @@ const iconRect = {
 function preload() {
 
     const p = "../../images/Stage1-1/";
+    const p2 = "../../images/Stage1-2/";
 
     bgImg = loadImage(p + "Stage1-background.png");
 
@@ -189,6 +210,16 @@ function preload() {
     customerImgs = customers.map(
         c => loadImage(p + c.img)
     );
+
+    hpBoxImg = loadImage(p2 + "Stage1-HPBox.png");
+
+    for (let i = 1; i <= 10; i++) {
+        hpImgs[i] = loadImage(p2 + "Stage1-HP" + i * 10 + ".png");
+    }
+
+    waterImg = loadImage(p2 + "Stage1-water.png");
+    waterBoxImg = loadImage(p2 + "Stage1-waterBox.png");
+    handImg = loadImage(p2 + "Stage1-hand.png");
 }
 
 // ==============================
@@ -202,6 +233,18 @@ function setup() {
     textFont("sans-serif");
 
     lastFrame = millis();
+    lastWaterTime = millis();
+    nextHandTime = millis() + firstHandDelay;
+
+    reconnectArduino();
+
+    let connectButton1 = createButton("連接 Arduino 1");
+    connectButton1.position(20, 5);
+    connectButton1.mousePressed(connectArduino);
+
+    let connectButton2 = createButton("連接 Arduino 2");
+    connectButton2.position(160, 5);
+    connectButton2.mousePressed(connectArduino);
 
     nextQuestion();
 }
@@ -325,6 +368,11 @@ function draw() {
 
     lastFrame = now;
 
+    if (!gameFinished) {
+        updateWater();
+        updateHand();
+    }
+
     // 顧客進出場動畫
 
     if (!tableOpen && !gameFinished) {
@@ -353,19 +401,17 @@ function draw() {
 
             if (customerX < -220) {
 
-    served++;
+                served++;
 
-            if (served >= customers.length) {
+                if (served >= customers.length) {
 
-                gameFinished = true;
-                sessionStorage.setItem("stage1HP", hp);
-                window.location.href = "../stage1-2/";
+                    goToStage2();
 
-            } else {
+                } else {
 
-                nextQuestion();
+                    nextQuestion();
+                }
             }
-        }
         }
     }
 
@@ -417,7 +463,9 @@ function draw() {
         drawQuestion();
     }
 
-    drawHUD();
+    drawHP();
+    drawWater();
+    drawHand();
 
     // 查找表圖示
 
@@ -652,63 +700,6 @@ function drawCard(c) {
         c.y - c.h / 2 + 5,
         c.w - 20,
         c.h - 10
-    );
-
-    pop();
-}
-
-// ==============================
-// 10. HP 與顧客進度
-// ==============================
-
-function drawHUD() {
-
-    push();
-
-    rectMode(CORNER);
-    noStroke();
-
-    fill(250, 235, 205, 230);
-
-    rect(25, 75, 210, 75, 12);
-    rect(25, 165, 210, 55, 12);
-
-    fill(65, 45, 30);
-
-    textAlign(LEFT, CENTER);
-    textSize(20);
-
-    text(
-        "顧客 " + Math.min(served + 1, customers.length) + " / " + customers.length,
-        45, 98
-    );
-
-    fill(190, 165, 130);
-
-    rect(45, 122, 170, 10, 5);
-
-    fill(100, 135, 85);
-
-    rect(
-        45, 122,
-        170 * served / customers.length,
-        10, 5
-    );
-
-    if (hp <= 30) {
-
-        fill(190, 40, 40);
-
-    } else {
-
-        fill(65, 45, 30);
-    }
-
-    textSize(24);
-
-    text(
-        "HP: " + hp + " / " + maxHP,
-        45, 192
     );
 
     pop();
@@ -1025,14 +1016,259 @@ function changeHP(delta) {
     }
 }
 
-// ==============================
-// 17. ESC 關閉查找表
-// ==============================
+function goToStage2() {
 
-function keyPressed() {
+    if (gameFinished) return;
+
+    gameFinished = true;
+    window.location.href = "../stage2/";
+}
+
+function drawHP() {
+
+    push();
+    imageMode(CORNER);
+
+    if (hp > 0) {
+        image(hpImgs[Math.ceil(hp / 10)], 110, 30);
+    }
+
+    image(hpBoxImg, 20, 20);
+    pop();
+}
+
+function loseHP(amount) {
+    changeHP(-amount);
+}
+
+function updateWater() {
+
+    waterPercent = (millis() - lastWaterTime) / waterDuration * 100;
+
+    if (waterPercent >= 100) {
+        loseHP(10);
+        waterPercent = 0;
+        lastWaterTime = millis();
+    }
+}
+
+function drawWater() {
+
+    push();
+    imageMode(CENTER);
+
+    const x = width - 70;
+    const y = 70;
+    const ratio = waterPercent / 100;
+
+    if (ratio > 0) {
+        image(
+            waterImg,
+            x, y,
+            waterImg.width * ratio,
+            waterImg.height * ratio
+        );
+    }
+
+    image(waterBoxImg, x, y);
+    pop();
+}
+
+function pickUpBottle() {
+
+    if (gameFinished) return;
+
+    waterPercent = 0;
+    lastWaterTime = millis();
+}
+
+function spawnHand() {
+
+    handActive = true;
+
+    if (random(0, 1) < 0.5) {
+        handSide = "left";
+        handX = -handImg.width / 2;
+    } else {
+        handSide = "right";
+        handX = width + handImg.width / 2;
+    }
+}
+
+function updateHand() {
+
+    if (!handActive && millis() >= nextHandTime) {
+        spawnHand();
+    }
+
+    if (!handActive) return;
+
+    if (handSide === "left") {
+        handX += handSpeed;
+
+        if (handX >= width / 2) {
+            loseHP(10);
+            resetHand();
+        }
+    } else {
+        handX -= handSpeed;
+
+        if (handX <= width / 2) {
+            loseHP(10);
+            resetHand();
+        }
+    }
+}
+
+function drawHand() {
+
+    if (!handActive) return;
+
+    push();
+    imageMode(CENTER);
+    translate(handX, height * 0.65);
+
+    if (handSide === "left") {
+        scale(-1, 1);
+    }
+
+    image(handImg, 0, 0);
+    pop();
+}
+
+function dodgeHand(buttonSide) {
+
+    if (!handActive || gameFinished) return;
+
+    if (
+        (handSide === "right" && buttonSide === "left") ||
+        (handSide === "left" && buttonSide === "right")
+    ) {
+        resetHand();
+    }
+}
+
+function resetHand() {
+
+    handActive = false;
+    nextHandTime = millis() + handInterval;
+}
+
+function keyPressed(event) {
+
+    if (event && event.repeat) return;
+
+    if (key === "a" || key === "A") {
+        dodgeHand("left");
+    } else if (key === "d" || key === "D") {
+        dodgeHand("right");
+    } else if (key === "w" || key === "W") {
+        pickUpBottle();
+    }
 
     if (keyCode === 27) {
-
         tableOpen = false;
+    }
+}
+
+async function connectArduino() {
+
+    try {
+        let port = await navigator.serial.requestPort();
+        await openArduinoPort(port);
+    } catch (error) {
+        console.error("Arduino 連線失敗:", error);
+    }
+}
+
+async function reconnectArduino() {
+
+    if (!("serial" in navigator)) {
+        console.error("此瀏覽器不支援 Web Serial API");
+        return;
+    }
+
+    try {
+        let ports = await navigator.serial.getPorts();
+        await Promise.all(ports.map(port => openArduinoPort(port)));
+    } catch (error) {
+        console.error("Arduino 自動重連失敗:", error);
+    }
+}
+
+async function openArduinoPort(port) {
+
+    if (serialPorts.includes(port) || connectingPorts.has(port)) {
+        return;
+    }
+
+    connectingPorts.add(port);
+
+    try {
+        await port.open({ baudRate: 9600 });
+
+        let reader = port.readable.getReader();
+        serialPorts.push(port);
+
+        console.log("Arduino 連線成功");
+        console.log("目前連線數量:", serialPorts.length);
+
+        readArduino(reader, port);
+    } catch (error) {
+        console.error("Arduino 連線失敗:", error);
+    } finally {
+        connectingPorts.delete(port);
+    }
+}
+
+async function readArduino(reader, port) {
+
+    let decoder = new TextDecoder();
+    let buffer = "";
+
+    try {
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            let lines = buffer.split("\n");
+            buffer = lines.pop();
+
+            for (let line of lines) {
+                let message = line.trim();
+                console.log("Arduino:", message);
+                handleArduinoMessage(message);
+            }
+        }
+    } catch (error) {
+        console.error(error);
+    } finally {
+        reader.releaseLock();
+
+        try {
+            await port.close();
+        } catch (error) {
+            console.error(error);
+        }
+
+        serialPorts = serialPorts.filter(p => p !== port);
+    }
+}
+
+function handleArduinoMessage(message) {
+
+    if (message === "LEFT") {
+        dodgeHand("left");
+    } else if (message === "RIGHT") {
+        dodgeHand("right");
+    } else if (message === "UP") {
+        if (lastBottleState === "DOWN") {
+            pickUpBottle();
+        }
+
+        lastBottleState = "UP";
+    } else if (message === "DOWN") {
+        lastBottleState = "DOWN";
     }
 }
