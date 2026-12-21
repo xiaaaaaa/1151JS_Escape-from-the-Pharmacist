@@ -1036,6 +1036,11 @@ function loseHP(amount) {
 
 function updateWater() {
 
+    if (lastBottleState !== "DOWN") {
+        waterPercent = 0;
+        return;
+    }
+
     waterPercent = (millis() - lastWaterTime) / waterDuration * 100;
 
     if (waterPercent >= 100) {
@@ -1252,6 +1257,11 @@ function handleArduinoMessage(message) {
 
         lastBottleState = "UP";
     } else if (message === "DOWN") {
+        if (lastBottleState !== "DOWN") {
+            waterPercent = 0;
+            lastWaterTime = millis();
+        }
+
         lastBottleState = "DOWN";
     }
 }

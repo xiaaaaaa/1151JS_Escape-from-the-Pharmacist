@@ -164,6 +164,11 @@ function loseHP(amount) {
 //實作功能二：水滴逐漸填滿
 function updateWater() {
 
+    if (lastBottleState !== "DOWN") {
+        waterPercent = 0;
+        return;
+    }
+
     let elapsedTime = millis() - lastWaterTime;
 
     waterPercent = elapsedTime / waterDuration * 100;
@@ -460,6 +465,11 @@ function handleArduinoMessage(message) {
 
     // 水瓶被放下
     if (message === "DOWN") {
+
+        if (lastBottleState !== "DOWN") {
+            waterPercent = 0;
+            lastWaterTime = millis();
+        }
 
         lastBottleState = "DOWN";
     }
