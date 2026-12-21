@@ -36,6 +36,7 @@ let gameDuration = 60000;
 
 // Arduino 相關變數
 let serialPorts = [];
+let connectingPorts = new Set();
 
 let lastBottleState = null; // 新增：記錄上一次水瓶狀態
 
@@ -69,6 +70,8 @@ function preload() {
 function setup() {
 
     createCanvas(1200, 780);
+
+    reconnectArduino();
 
     gameStartTime = millis();
 
@@ -337,29 +340,51 @@ async function connectArduino() {
         // 選擇 Arduino 裝置
         let port = await navigator.serial.requestPort();
 
-        // 避免重複連接同一個裝置
-        if (serialPorts.includes(port)) {
-            console.log("此 Arduino 已經連線");
-            return;
-        }
+        await openArduinoPort(port);
 
-        // 建立連線
+    } catch (error) {
+        console.error("Arduino 連線失敗:", error);
+    }
+}
+
+// 重新進入頁面時，自動重連已授權的 Arduino
+async function reconnectArduino() {
+
+    if (!("serial" in navigator)) {
+        console.error("此瀏覽器不支援 Web Serial API");
+        return;
+    }
+
+    try {
+        let ports = await navigator.serial.getPorts();
+        await Promise.all(ports.map(port => openArduinoPort(port)));
+    } catch (error) {
+        console.error("Arduino 自動重連失敗:", error);
+    }
+}
+
+async function openArduinoPort(port) {
+
+    if (serialPorts.includes(port) || connectingPorts.has(port)) {
+        return;
+    }
+
+    connectingPorts.add(port);
+
+    try {
         await port.open({ baudRate: 9600 });
 
-        // 將裝置加入陣列
+        let reader = port.readable.getReader();
         serialPorts.push(port);
 
         console.log("Arduino 連線成功");
         console.log("目前連線數量:", serialPorts.length);
 
-        // 為這個 Arduino 建立獨立讀取器
-        let reader = port.readable.getReader();
-
-        // 開始讀取這個 Arduino 的資料
         readArduino(reader, port);
-
     } catch (error) {
         console.error("Arduino 連線失敗:", error);
+    } finally {
+        connectingPorts.delete(port);
     }
 }
 
