@@ -127,13 +127,13 @@ let hpImgs = [];
 let waterImg;
 let waterBoxImg;
 let waterPercent = 0;
-let waterDuration = 10000;
+let waterDuration = 20000;
 let lastWaterTime = 0;
 let handImg;
 let handX;
 let handSide;
 let handActive = false;
-let handSpeed = 5;
+let handSpeed = 3.75;
 let handInterval = 7000;
 let firstHandDelay = 5000;
 let nextHandTime = 0;
@@ -1094,6 +1094,8 @@ function spawnHand() {
 }
 
 function updateHand() {
+
+    if (served < 2) return;
 
     if (!handActive && millis() >= nextHandTime) {
         spawnHand();
