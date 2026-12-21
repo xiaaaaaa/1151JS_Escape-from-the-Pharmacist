@@ -126,6 +126,8 @@ let hpBoxImg;
 let hpImgs = [];
 let waterImg;
 let waterBoxImg;
+let waterPImg;
+let waterBoxPImg;
 let waterPercent = 0;
 let waterDuration = 20000;
 let lastWaterTime = 0;
@@ -219,6 +221,8 @@ function preload() {
 
     waterImg = loadImage(p2 + "Stage1-water.png");
     waterBoxImg = loadImage(p2 + "Stage1-waterBox.png");
+    waterPImg = loadImage(p2 + "Stage1-water-p.png");
+    waterBoxPImg = loadImage(p2 + "Stage1-waterBox-p.png");
     handImg = loadImage(p2 + "Stage1-hand.png");
 }
 
@@ -1055,20 +1059,22 @@ function drawWater() {
     push();
     imageMode(CENTER);
 
+    const fillImage = served >= 4 ? waterPImg : waterImg;
+    const frameImage = served >= 4 ? waterBoxPImg : waterBoxImg;
     const x = width - 70;
     const y = 70;
     const ratio = waterPercent / 100;
 
     if (ratio > 0) {
         image(
-            waterImg,
+            fillImage,
             x, y,
-            waterImg.width * ratio,
-            waterImg.height * ratio
+            fillImage.width * ratio,
+            fillImage.height * ratio
         );
     }
 
-    image(waterBoxImg, x, y);
+    image(frameImage, x, y);
     pop();
 }
 
